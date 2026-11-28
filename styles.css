@@ -80,6 +80,7 @@ body {
   background: transparent;
   width: calc(100% - 24px);
   text-align: left;
+  text-decoration: none;
   font-family: inherit;
 }
 

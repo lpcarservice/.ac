@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>LP CAR SERVICE — ระบบบัญชีและสต็อกอู่ซ่อมรถ</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -54,6 +55,15 @@
           </div>
         </div>
 
+        <div id="loginOrgKeyGroup" class="hidden">
+          <label class="block text-xs font-bold text-emerald-700 mb-1.5">
+            <i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i> รหัสเชื่อมต่อองค์กร (ใส่เฉพาะครั้งแรกบนเครื่องนี้)
+          </label>
+          <input id="loginOrgKey" type="password" autocomplete="off"
+                 placeholder="กรอกรหัสองค์กร หรือเปิดจากลิงก์เชิญในกลุ่มไลน์อู่"
+                 class="w-full px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+
         <div class="flex items-center justify-between gap-2 text-xs">
           <label class="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
             <input id="loginRememberDevice" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
@@ -64,7 +74,7 @@
           </button>
         </div>
 
-        <button type="submit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+        <button id="loginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ
         </button>
       </form>
@@ -141,79 +151,79 @@
         </div>
       </div>
 
-      <!-- Navigation Links -->
+      <!-- Navigation Links (รองรับคลิกขวาเปิดแท็บใหม่ / หน้าต่างใหม่ / Ctrl+Click ทุกหัวข้อ) -->
       <div class="flex-1 overflow-y-auto py-2">
         <!-- OWNER ONLY: ภาพรวม & รายงาน (สงวนเฉพาะเจ้าของกิจการเท่านั้น) -->
         <div id="nav-section-reports">
           <div class="nav-section-title">ภาพรวม & รายงาน (เจ้าของกิจการ)</div>
-          <button id="nav-profit" onclick="navigateTo('profit')" class="nav-item active">
+          <a id="nav-profit" href="?page=profit" onclick="return handleNavLinkClick(event, 'profit')" class="nav-item active" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-chart-pie w-5 text-center"></i>
             <span>ต้นทุน-กำไรรายวัน</span>
-          </button>
-          <button id="nav-daily-cash" onclick="navigateTo('daily-cash')" class="nav-item">
+          </a>
+          <a id="nav-daily-cash" href="?page=daily-cash" onclick="return handleNavLinkClick(event, 'daily-cash')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-cash-register w-5 text-center"></i>
             <span>สรุปยอดรับเงินประจำวัน</span>
-          </button>
+          </a>
         </div>
 
         <div id="nav-section-sales">
           <div class="nav-section-title">เอกสารงานซ่อม / ขาย (ขาออก)</div>
-          <button id="nav-CS" onclick="navigateTo('CS')" class="nav-item">
+          <a id="nav-CS" href="?page=CS" onclick="return handleNavLinkClick(event, 'CS')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-money-bill-wave w-5 text-center"></i>
             <span>ขายสด (CS)</span>
-          </button>
-          <button id="nav-QT" onclick="navigateTo('QT')" class="nav-item">
+          </a>
+          <a id="nav-QT" href="?page=QT" onclick="return handleNavLinkClick(event, 'QT')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-file-signature w-5 text-center"></i>
             <span>ใบเสนอราคา (QT)</span>
-          </button>
-          <button id="nav-BL" onclick="navigateTo('BL')" class="nav-item">
+          </a>
+          <a id="nav-BL" href="?page=BL" onclick="return handleNavLinkClick(event, 'BL')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-file-invoice w-5 text-center"></i>
             <span>ใบวางบิล (BL)</span>
-          </button>
-          <button id="nav-RE" onclick="navigateTo('RE')" class="nav-item">
+          </a>
+          <a id="nav-RE" href="?page=RE" onclick="return handleNavLinkClick(event, 'RE')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-receipt w-5 text-center"></i>
             <span>ใบเสร็จรับเงิน (RE)</span>
-          </button>
+          </a>
         </div>
 
         <div id="nav-section-purchase">
           <div class="nav-section-title">ซื้ออะไหล่ / ค่าใช้จ่าย (ขาเข้า)</div>
-          <button id="nav-PO" onclick="navigateTo('PO')" class="nav-item">
+          <a id="nav-PO" href="?page=PO" onclick="return handleNavLinkClick(event, 'PO')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-cart-shopping w-5 text-center"></i>
             <span>ใบสั่งซื้อ (PO)</span>
-          </button>
-          <button id="nav-RI" onclick="navigateTo('RI')" class="nav-item">
+          </a>
+          <a id="nav-RI" href="?page=RI" onclick="return handleNavLinkClick(event, 'RI')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-boxes-packing w-5 text-center"></i>
             <span>ใบรับสินค้าเข้าสต็อก (RI)</span>
-          </button>
-          <button id="nav-EXP" onclick="navigateTo('EXP')" class="nav-item">
+          </a>
+          <a id="nav-EXP" href="?page=EXP" onclick="return handleNavLinkClick(event, 'EXP')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-screwdriver-wrench w-5 text-center"></i>
             <span>ค่าใช้จ่ายงานนอก/โรงกลึง (ค1)</span>
-          </button>
-          <button id="nav-PAY" onclick="navigateTo('PAY')" class="nav-item">
+          </a>
+          <a id="nav-PAY" href="?page=PAY" onclick="return handleNavLinkClick(event, 'PAY')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-money-check-dollar w-5 text-center"></i>
             <span>ใบสำคัญจ่าย/รายจ่ายอู่ (ค2)</span>
-          </button>
+          </a>
         </div>
 
         <div id="nav-section-inventory">
           <div class="nav-section-title">คลังอะไหล่ & ทะเบียนประวัติ</div>
-          <button id="nav-inventory" onclick="navigateTo('inventory')" class="nav-item">
+          <a id="nav-inventory" href="?page=inventory" onclick="return handleNavLinkClick(event, 'inventory')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-warehouse w-5 text-center"></i>
             <span>สต็อกสินค้า & บริการ</span>
-          </button>
-          <button id="nav-contacts" onclick="navigateTo('contacts')" class="nav-item">
+          </a>
+          <a id="nav-contacts" href="?page=contacts" onclick="return handleNavLinkClick(event, 'contacts')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-address-book w-5 text-center"></i>
             <span>ทะเบียนลูกค้า / สถานประกอบการ</span>
-          </button>
-          <button id="nav-vehicles" onclick="navigateTo('vehicles')" class="nav-item">
+          </a>
+          <a id="nav-vehicles" href="?page=vehicles" onclick="return handleNavLinkClick(event, 'vehicles')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-car-side w-5 text-center"></i>
             <span>ประวัติรถลูกค้าตามทะเบียน</span>
-          </button>
-          <button id="nav-settings" onclick="navigateTo('settings')" class="nav-item">
+          </a>
+          <a id="nav-settings" href="?page=settings" onclick="return handleNavLinkClick(event, 'settings')" class="nav-item" title="คลิกซ้ายเพื่อเปิด • คลิกขวาเพื่อเปิดในแท็บใหม่หรือหน้าต่างใหม่">
             <i class="fa-solid fa-sliders w-5 text-center"></i>
             <span>ตั้งค่าอู่ & จัดการผู้ใช้งาน</span>
-          </button>
+          </a>
         </div>
       </div>
 
@@ -257,15 +267,15 @@
             <span class="hidden md:inline">ซิงก์</span>
           </button>
 
-          <button id="quickBtnCS" onclick="openDocModal('CS')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <a id="quickBtnCS" href="?page=CS&new=CS" onclick="return handleQuickNewDocClick(event, 'CS')" title="คลิกเพื่อเปิดบิลขายสด • คลิกขวาเพื่อเปิดในแท็บใหม่" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition no-underline">
             <i class="fa-solid fa-money-bill-wave"></i> ขายสดหน้าร้าน
-          </button>
-          <button id="quickBtnQT" onclick="openDocModal('QT')" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs md:text-sm font-semibold flex items-center gap-1.5 transition">
+          </a>
+          <a id="quickBtnQT" href="?page=QT&new=QT" onclick="return handleQuickNewDocClick(event, 'QT')" title="คลิกเพื่อสร้างใบเสนอราคา • คลิกขวาเพื่อเปิดในแท็บใหม่" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs md:text-sm font-semibold flex items-center gap-1.5 transition no-underline">
             <i class="fa-solid fa-plus"></i> ใบเสนอราคา
-          </button>
-          <button id="quickBtnRE" onclick="openDocModal('RE')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+          </a>
+          <a id="quickBtnRE" href="?page=RE&new=RE" onclick="return handleQuickNewDocClick(event, 'RE')" title="คลิกเพื่อออกใบเสร็จรับเงิน • คลิกขวาเพื่อเปิดในแท็บใหม่" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition no-underline">
             <i class="fa-solid fa-plus"></i> ออกใบเสร็จรับเงิน
-          </button>
+          </a>
         </div>
       </header>
 

@@ -1001,38 +1001,8 @@ function getInitialDatabase() {
       billNote: 'งานซ่อมรับประกันการติดตั้ง 30 วัน\nรับประกันอะไหล่ 60 วัน\nนับตั้งแต่วันที่ชำระเงิน',
       signatureText: 'Chp.',
     },
-    accounts: [
-      {
-        id: 'BOSS',
-        username: 'boss',
-        email: 'boss@lpcarservice.com',
-        password: 'boss1234',
-        name: 'BOSS',
-        fullName: 'BOSS (เจ้าของอู่)',
-        role: 'OWNER',
-        description: 'Account หลัก — ดูรีพอร์ตกำไรสุทธิรายวัน + แก้ไข/ปลดล็อกบิลได้ทั้งหมด',
-      },
-      {
-        id: 'ADMIN1',
-        username: 'admin1',
-        email: 'admin1@lpcarservice.com',
-        password: '1111',
-        name: 'แอดมิน 1',
-        fullName: 'น.ส.ช่อผกา สง่ารูป',
-        role: 'ADMIN',
-        description: 'แอดมิน — ออกเอกสาร/รับของเข้าสต็อกได้ (ไม่เห็นกำไรรวมอู่ และแก้ใบเสร็จ/ใบรับของที่ออกแล้วไม่ได้)',
-      },
-      {
-        id: 'ADMIN2',
-        username: 'admin2',
-        email: 'admin2@lpcarservice.com',
-        password: '2222',
-        name: 'แอดมิน 2',
-        fullName: 'Varanchalee Km',
-        role: 'ADMIN',
-        description: 'แอดมิน — ออกเอกสาร/รับของเข้าสต็อกได้ (ไม่เห็นกำไรรวมอู่ และแก้ใบเสร็จ/ใบรับของที่ออกแล้วไม่ได้)',
-      },
-    ],
+    // ไม่ฝังบัญชี/รหัสผ่านไว้ในซอร์สโค้ดบน GitHub เพื่อความปลอดภัยสูงสุด (ดึงบัญชีจริงจาก Google Sheets หลังยืนยันสิทธิ์)
+    accounts: [],
     products: [],
     documents: [],
     stockLogs: [],
@@ -1263,16 +1233,10 @@ function ensureStockLogsDatabase() {
 }
 
 function ensureAccountCredentials() {
-  const defaults = {
-    BOSS: { username: 'boss', email: 'boss@lpcarservice.com', password: 'boss1234' },
-    ADMIN1: { username: 'admin1', email: 'admin1@lpcarservice.com', password: '1111' },
-    ADMIN2: { username: 'admin2', email: 'admin2@lpcarservice.com', password: '2222' },
-  };
   (db.accounts || []).forEach((acc) => {
-    const def = defaults[acc.id] || { username: acc.id.toLowerCase(), email: `${acc.id.toLowerCase()}@lpcarservice.com`, password: '1234' };
-    if (!acc.username) acc.username = def.username;
-    if (!acc.email) acc.email = def.email;
-    if (!acc.password) acc.password = acc.pin || def.password;
+    if (!acc.username) acc.username = String(acc.id || 'user').toLowerCase();
+    if (!acc.email) acc.email = '';
+    if (acc.password === undefined || acc.password === null) acc.password = '';
   });
 }
 
@@ -1328,7 +1292,7 @@ const DEFAULT_GOOGLE_SHEET_URL =
   'https://script.google.com/macros/s/AKfycbzWEeesZPMKQaAhZwvzoFkDywnISx9mrvfuOpy9DSixZYhGCFQgdg9dpk2aQ5UkgcGp4g/exec';
 
 function getGoogleSheetConfig() {
-  let localCfg = { url: '', autoSync: true };
+  let localCfg = { url: '', autoSync: true, orgKey: '' };
   try {
     const raw = localStorage.getItem(GSHEET_CONFIG_KEY);
     if (raw) localCfg = { ...localCfg, ...JSON.parse(raw) };
@@ -1345,18 +1309,96 @@ function getGoogleSheetConfig() {
 }
 
 function setGoogleSheetConfig(cfg) {
-  const rawUrl = String(cfg.url || '').trim();
+  const prev = getGoogleSheetConfig();
+  const rawUrl = String(cfg.url !== undefined ? cfg.url : prev.url || '').trim();
+  const rawOrgKey = String(cfg.orgKey !== undefined ? cfg.orgKey : prev.orgKey || '').trim();
   const clean = {
     url: rawUrl || DEFAULT_GOOGLE_SHEET_URL,
-    autoSync: Boolean(cfg.autoSync),
+    autoSync: cfg.autoSync !== undefined ? Boolean(cfg.autoSync) : Boolean(prev.autoSync),
+    orgKey: rawOrgKey,
   };
   try {
     localStorage.setItem(GSHEET_CONFIG_KEY, JSON.stringify(clean));
   } catch (_) {}
   if (db) {
-    db.googleSheet = { ...clean, lastSyncedAt: db.googleSheet?.lastSyncedAt || '' };
+    // ไม่เก็บ orgKey ลง db JSON ที่ซิงก์ออก เพื่อความปลอดภัย
+    db.googleSheet = { url: clean.url, autoSync: clean.autoSync, lastSyncedAt: db.googleSheet?.lastSyncedAt || '' };
   }
   return clean;
+}
+
+const SESSION_TOKEN_KEY = 'LP_CAR_SERVICE_SESSION_TOKEN_V1';
+
+function getSessionToken() {
+  try {
+    return String(localStorage.getItem(SESSION_TOKEN_KEY) || '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+function setSessionToken(token) {
+  try {
+    if (token) localStorage.setItem(SESSION_TOKEN_KEY, String(token).trim());
+    else localStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch (_) {}
+}
+
+function buildGasGetUrl(baseUrl, action, orgKey = '') {
+  const sep = baseUrl.includes('?') ? '&' : '?';
+  const keyParam = orgKey ? `&key=${encodeURIComponent(orgKey)}` : '';
+  const token = getSessionToken();
+  const tokParam = token && action !== 'ping' ? `&token=${encodeURIComponent(token)}` : '';
+  return `${baseUrl}${sep}action=${encodeURIComponent(action)}${keyParam}${tokParam}&t=${Date.now()}`;
+}
+
+function captureOrgKeyFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const keyFromUrl = (params.get('orgkey') || params.get('key') || '').trim();
+    if (!keyFromUrl) return false;
+    setGoogleSheetConfig({ orgKey: keyFromUrl });
+    params.delete('orgkey');
+    params.delete('key');
+    const qs = params.toString();
+    const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash || ''}`;
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, '', cleanUrl);
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function copyOrgInviteLink() {
+  const keyInput = document.getElementById('gsheetOrgKeyInput');
+  const urlInput = document.getElementById('gsheetUrlInput');
+  const autoInput = document.getElementById('gsheetAutoSyncInput');
+  const orgKey = (keyInput ? keyInput.value : getGoogleSheetConfig().orgKey || '').trim();
+  if (keyInput) {
+    setGoogleSheetConfig({
+      url: urlInput?.value || getGoogleSheetConfig().url,
+      autoSync: autoInput ? autoInput.checked : true,
+      orgKey,
+    });
+  }
+  const baseAppUrl = `${window.location.origin}${window.location.pathname}`;
+  const inviteUrl = orgKey ? `${baseAppUrl}?orgkey=${encodeURIComponent(orgKey)}` : baseAppUrl;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(inviteUrl).then(
+      () =>
+        showToast(
+          orgKey
+            ? 'คัดลอกลิงก์เชิญพนักงาน (พร้อมรหัสองค์กร) แล้ว! ส่งเข้ากลุ่มไลน์อู่ให้พนักงานกดครั้งเดียวได้เลย'
+            : 'คัดลอกลิงก์เข้าใช้งานโปรแกรมแล้ว!',
+          'success'
+        ),
+      () => prompt('คัดลอกลิงก์เชิญพนักงาน:', inviteUrl)
+    );
+  } else {
+    prompt('คัดลอกลิงก์เชิญพนักงาน:', inviteUrl);
+  }
 }
 
 function setTopBarSyncSpinning(spinning) {
@@ -1373,8 +1415,7 @@ async function syncPullFromGoogleSheets(showModal = false) {
   setTopBarSyncSpinning(true);
   if (showModal) showLoadingOverlay('กำลังดึงข้อมูลล่าสุดจาก Google Sheets...', 'กำลังอัปเดตเอกสาร สต็อก และประวัติลูกค้า');
   try {
-    const sep = cfg.url.includes('?') ? '&' : '?';
-    const res = await fetch(`${cfg.url}${sep}action=get&t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(buildGasGetUrl(cfg.url, 'get', cfg.orgKey), { cache: 'no-store' });
     const json = await res.json();
     if (json && json.ok) {
       if (!json.empty && json.data && Array.isArray(json.data.documents)) {
@@ -1383,7 +1424,7 @@ async function syncPullFromGoogleSheets(showModal = false) {
         // ถ้าเปิดกดดึงเอง หรือข้อมูลบน Google Sheets ใหม่กว่าในเครื่อง -> ใช้ข้อมูลจาก Google Sheets
         if (showModal || !localUpdated || remoteUpdated >= localUpdated) {
           db = json.data;
-          db.googleSheet = { ...cfg, lastSyncedAt: new Date().toISOString() };
+          db.googleSheet = { url: cfg.url, autoSync: cfg.autoSync, lastSyncedAt: new Date().toISOString() };
           ensureAccountCredentials();
           ensureContactsDatabase();
           ensureStockLogsDatabase();
@@ -1406,6 +1447,23 @@ async function syncPullFromGoogleSheets(showModal = false) {
       updateSyncIndicator(true, 'Google Sheets พร้อมรับข้อมูล');
       if (showModal) showToast('Google Sheets ยังว่างอยู่ — กดปุ่ม "อัปโหลดข้อมูลขึ้น Google Sheets" ได้เลย', 'info');
       return { ok: true, empty: true, spreadsheetName: json.spreadsheetName };
+    }
+    if (json && json.needOrgKey) {
+      revealLoginOrgKeyField();
+      updateSyncIndicator(false, 'ต้องใช้รหัสเชื่อมต่อองค์กร');
+      if (showModal) showToast(json.error || 'กรุณาใส่รหัสเชื่อมต่อองค์กร (Org Key)', 'warning');
+      return { ok: false, needOrgKey: true, error: json.error };
+    }
+    if (json && json.needLogin) {
+      clearActiveTabSession();
+      setSessionToken('');
+      updateSyncIndicator(false, 'กรุณาเข้าสู่ระบบใหม่');
+      if (showModal) {
+        document.getElementById('appShell')?.classList.add('hidden');
+        document.getElementById('loginScreen')?.classList.remove('hidden');
+        showToast(json.error || 'เซสชันหมดอายุหรือถูกยกเลิกสิทธิ์ กรุณาเข้าสู่ระบบใหม่', 'warning');
+      }
+      return { ok: false, needLogin: true, error: json.error };
     }
     throw new Error(json?.error || 'ไม่สามารถอ่านข้อมูลจาก Google Sheets ได้');
   } catch (err) {
@@ -1463,7 +1521,7 @@ async function syncPushToGoogleSheets(showModal = false, options = {}) {
     const res = await fetch(cfg.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'save', forceRebuild, data: db }),
+      body: JSON.stringify({ action: 'save', forceRebuild, orgKey: cfg.orgKey || '', sessionToken: getSessionToken(), data: db }),
     });
     const json = await res.json();
     if (json && json.ok) {
@@ -1521,7 +1579,7 @@ async function setupGoogleSheetDatabase() {
     const res = await fetch(cfg.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'setup', data: db }),
+      body: JSON.stringify({ action: 'setup', orgKey: cfg.orgKey || '', sessionToken: getSessionToken(), data: db }),
     });
     const json = await res.json();
     if (json && json.ok) {
@@ -1554,8 +1612,7 @@ async function validateGoogleSheetDatabase() {
   }
   showLoadingOverlay('กำลังตรวจสอบความถูกต้องของฐานข้อมูลใน Google Sheets...', 'กำลังตรวจรหัสซ้ำ ราคาติดลบ และความครบถ้วนทุกหมวด');
   try {
-    const sep = cfg.url.includes('?') ? '&' : '?';
-    const res = await fetch(`${cfg.url}${sep}action=validate&t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(buildGasGetUrl(cfg.url, 'validate', cfg.orgKey), { cache: 'no-store' });
     const json = await res.json();
     if (json && json.ok) {
       if (json.valid) {
@@ -1583,30 +1640,32 @@ async function validateGoogleSheetDatabase() {
 async function testGoogleSheetConnection() {
   const urlInput = document.getElementById('gsheetUrlInput');
   const autoInput = document.getElementById('gsheetAutoSyncInput');
+  const keyInput = document.getElementById('gsheetOrgKeyInput');
   const url = (urlInput?.value || '').trim();
   const autoSync = autoInput ? autoInput.checked : true;
+  const orgKey = (keyInput ? keyInput.value : getGoogleSheetConfig().orgKey || '').trim();
 
   if (!url || !url.startsWith('https://script.google.com/')) {
     showToast('กรุณาวาง URL ของ Google Apps Script Web App (ขึ้นต้นด้วย https://script.google.com/...)', 'warning');
     return;
   }
 
-  setGoogleSheetConfig({ url, autoSync });
+  setGoogleSheetConfig({ url, autoSync, orgKey });
   showLoadingOverlay('กำลังทดสอบเชื่อมต่อ Google Sheets...', 'กำลังตรวจสอบสิทธิ์ Apps Script Web App');
   try {
-    const sep = url.includes('?') ? '&' : '?';
-    const res = await fetch(`${url}${sep}action=ping&t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(buildGasGetUrl(url, 'ping', orgKey), { cache: 'no-store' });
     const json = await res.json();
     if (json && json.ok) {
       saveDatabase();
       renderCurrentPage();
-      const ver = json.schemaVersion ? ` | Schema v${json.schemaVersion} (${json.categorizedTabs || 15} แท็บ)` : '';
-      showToast(`เชื่อมต่อสำเร็จ! ไฟล์ Google Sheet: "${json.spreadsheetName}"${ver}`, 'success');
+      const ver = json.schemaVersion ? ` | Schema v${json.schemaVersion} (${json.categorizedTabs || 16} แท็บ)` : '';
+      const lockNote = json.orgKeyProtected ? ' 🔐 ล็อก Org Key แล้ว' : '';
+      showToast(`เชื่อมต่อสำเร็จ! ไฟล์ Google Sheet: "${json.spreadsheetName}"${ver}${lockNote}`, 'success');
     } else {
       throw new Error(json?.error || 'การตอบกลับไม่ถูกต้อง');
     }
   } catch (err) {
-    showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message} (ตรวจสอบว่า Deploy เป็น "ทุกคน / Anyone")`, 'error');
+    showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message} (ตรวจสอบว่า Deploy เป็น "ทุกคน / Anyone" และรหัส Org Key ตรงกัน)`, 'error');
   } finally {
     hideLoadingOverlay();
   }
@@ -1886,11 +1945,11 @@ function getRoleMeta(role) {
 }
 
 function getCurrentAccount() {
-  return db.accounts.find((a) => a.id === currentAccountId) || db.accounts[0];
+  return (db.accounts || []).find((a) => a.id === currentAccountId) || (db.accounts || [])[0] || null;
 }
 
 function isBoss() {
-  return getCurrentAccount().role === 'OWNER';
+  return getCurrentAccount()?.role === 'OWNER';
 }
 
 function canAccessPage(page, acc = getCurrentAccount()) {
@@ -2021,12 +2080,6 @@ function forgetRememberedDevice() {
   showToast('ล้างการจดจำชื่อผู้ใช้งานบนเครื่องนี้แล้ว', 'info');
 }
 
-function fillDemoLogin(user, pass) {
-  document.getElementById('loginUsername').value = user;
-  document.getElementById('loginPassword').value = pass;
-  document.getElementById('loginErrorBox').classList.add('hidden');
-}
-
 function toggleLoginPasswordVisibility() {
   const input = document.getElementById('loginPassword');
   const icon = document.getElementById('loginEyeIcon');
@@ -2039,51 +2092,147 @@ function toggleLoginPasswordVisibility() {
   }
 }
 
-function handleLoginSubmit(event) {
+const ACTIVE_TAB_SESSION_KEY = 'LP_CAR_SERVICE_ACTIVE_TAB_USER_V1';
+
+function setActiveTabSession(accountId) {
+  try {
+    sessionStorage.setItem(SESSION_USER_KEY, accountId);
+    // เก็บไว้ใน localStorage ด้วย เพื่อให้คลิกขวา "เปิดในแท็บใหม่ / หน้าต่างใหม่" ล็อกอินค้างให้อัตโนมัติ
+    localStorage.setItem(ACTIVE_TAB_SESSION_KEY, accountId);
+  } catch (_) {}
+}
+
+function clearActiveTabSession() {
+  try {
+    sessionStorage.removeItem(SESSION_USER_KEY);
+    localStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
+  } catch (_) {}
+}
+
+function showLoginError(msg) {
+  const errBox = document.getElementById('loginErrorBox');
+  const errTxt = document.getElementById('loginErrorText');
+  if (errTxt) errTxt.textContent = msg || 'ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง';
+  if (errBox) errBox.classList.remove('hidden');
+}
+
+function revealLoginOrgKeyField() {
+  const grp = document.getElementById('loginOrgKeyGroup');
+  if (grp) grp.classList.remove('hidden');
+}
+
+async function handleLoginSubmit(event) {
   event.preventDefault();
   const userOrEmail = (document.getElementById('loginUsername').value || '').trim().toLowerCase();
   const pass = document.getElementById('loginPassword').value || '';
   const rememberChecked = document.getElementById('loginRememberDevice')?.checked ?? true;
+  const orgKeyInputVal = (document.getElementById('loginOrgKey')?.value || '').trim();
+  const cfg = getGoogleSheetConfig();
+  const effectiveOrgKey = orgKeyInputVal || cfg.orgKey || '';
 
-  const matched = db.accounts.find(
-    (a) =>
-      ((a.username || '').toLowerCase() === userOrEmail ||
-        (a.email || '').toLowerCase() === userOrEmail ||
-        (a.name || '').toLowerCase() === userOrEmail) &&
-      String(a.password) === String(pass)
-  );
+  const errBox = document.getElementById('loginErrorBox');
+  if (errBox) errBox.classList.add('hidden');
 
-  if (!matched) {
-    const errBox = document.getElementById('loginErrorBox');
-    errBox.classList.remove('hidden');
-    return;
+  const submitBtn = document.getElementById('loginSubmitBtn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตรวจสอบสิทธิ์...';
   }
 
-  document.getElementById('loginErrorBox').classList.add('hidden');
-  currentAccountId = matched.id;
-  sessionStorage.setItem(SESSION_USER_KEY, matched.id);
+  let matched = null;
+  let serverLoginHandled = false;
 
-  if (rememberChecked) {
-    rememberDeviceForUser(matched);
-  } else {
-    localStorage.removeItem(REMEMBERED_DEVICE_KEY);
-    localStorage.removeItem(LAST_USERNAME_KEY);
+  try {
+    // 1) ตรวจสอบสิทธิ์กับ Google Sheets โดยตรง (ปลอดภัยสูงสุด + ออก Session Token + ซ่อนรหัสผ่านบัญชีอื่น)
+    if (cfg.url) {
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'login',
+            orgKey: effectiveOrgKey,
+            username: userOrEmail,
+            password: pass,
+          }),
+        });
+        const json = await res.json();
+        if (json && json.ok && json.data && json.accountId) {
+          serverLoginHandled = true;
+          if (orgKeyInputVal) setGoogleSheetConfig({ orgKey: orgKeyInputVal });
+          if (json.sessionToken) setSessionToken(json.sessionToken);
+          db = json.data;
+          db.googleSheet = { url: cfg.url, autoSync: cfg.autoSync, lastSyncedAt: new Date().toISOString() };
+          ensureAccountCredentials();
+          ensureContactsDatabase();
+          ensureStockLogsDatabase();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          matched = db.accounts.find((a) => a.id === json.accountId) || null;
+          updateSyncIndicator(true, 'ซิงก์ Google Sheets แล้ว ✓');
+        } else if (json && json.needOrgKey) {
+          serverLoginHandled = true;
+          revealLoginOrgKeyField();
+          showLoginError('ระบบเปิดล็อกเฉพาะคนในองค์กร กรุณากรอก "รหัสเชื่อมต่อองค์กร" หรือเปิดจากลิงก์เชิญในกลุ่มไลน์อู่');
+          return;
+        } else if (json && json.invalidCredentials) {
+          serverLoginHandled = true;
+          showLoginError('ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง');
+          return;
+        }
+      } catch (_) {
+        // ออฟไลน์หรือ Apps Script รุ่นเก่าที่ยังไม่มี action=login -> ตกไปใช้บัญชีที่ซิงก์ไว้ในเครื่องด้านล่าง
+      }
+    }
+
+    // 2) Fallback: ตรวจกับบัญชีที่ซิงก์ไว้ในเครื่อง (ห้ามเทียบกับรหัสที่ถูกซ่อน '***')
+    if (!serverLoginHandled) {
+      matched = (db.accounts || []).find(
+        (a) =>
+          ((a.username || '').toLowerCase() === userOrEmail ||
+            (a.email || '').toLowerCase() === userOrEmail ||
+            (a.name || '').toLowerCase() === userOrEmail) &&
+          String(a.password) !== '***' &&
+          String(a.password) !== '' &&
+          String(a.password) === String(pass)
+      );
+    }
+
+    if (!matched) {
+      showLoginError('ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง');
+      return;
+    }
+
+    currentAccountId = matched.id;
+    setActiveTabSession(matched.id);
+
+    if (rememberChecked) {
+      rememberDeviceForUser(matched);
+    } else {
+      localStorage.removeItem(REMEMBERED_DEVICE_KEY);
+      localStorage.removeItem(LAST_USERNAME_KEY);
+    }
+
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+
+    updateAccountUI();
+    applyDeepLinkAfterAuth(matched);
+    const roleLabel = getRoleMeta(matched.role).label;
+    showToast(
+      `ยินดีต้อนรับ ${matched.name} (${roleLabel})${rememberChecked ? ' — จดจำเครื่องนี้แล้ว' : ''}`,
+      'success'
+    );
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ';
+    }
   }
-
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('appShell').classList.remove('hidden');
-
-  updateAccountUI();
-  navigateTo(getDefaultLandingPage(matched));
-  const roleLabel = getRoleMeta(matched.role).label;
-  showToast(
-    `ยินดีต้อนรับ ${matched.name} (${roleLabel})${rememberChecked ? ' — จดจำเครื่องนี้แล้ว' : ''}`,
-    'success'
-  );
 }
 
 function logoutAccount() {
-  sessionStorage.removeItem(SESSION_USER_KEY);
+  clearActiveTabSession();
+  setSessionToken('');
   localStorage.removeItem(REMEMBERED_DEVICE_KEY);
   document.getElementById('loginPassword').value = '';
   document.getElementById('appShell').classList.add('hidden');
@@ -2154,9 +2303,78 @@ function toggleMobileSidebar(open) {
 }
 
 // ============================================================================
-// Navigation & Page Routing
+// Navigation, Right-Click / Multi-Tab Routing & Page Routing
 // ============================================================================
-function navigateTo(page) {
+function isModifiedLinkClick(event) {
+  if (!event) return false;
+  return Boolean(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (typeof event.button === 'number' && event.button !== 0));
+}
+
+function handleNavLinkClick(event, page) {
+  if (isModifiedLinkClick(event)) return true; // ปล่อยให้เบราว์เซอร์เปิดแท็บใหม่/หน้าต่างใหม่ตามปกติ
+  if (event && event.preventDefault) event.preventDefault();
+  navigateTo(page);
+  return false;
+}
+
+function handleQuickNewDocClick(event, docType) {
+  if (isModifiedLinkClick(event)) return true;
+  if (event && event.preventDefault) event.preventDefault();
+  openDocModal(docType);
+  return false;
+}
+
+function handleDocPreviewLinkClick(event, docId) {
+  if (isModifiedLinkClick(event)) return true;
+  if (event && event.preventDefault) event.preventDefault();
+  openPreviewModal(docId);
+  return false;
+}
+
+function syncUrlQueryForPage(page) {
+  try {
+    if (!window.history || !window.history.replaceState || !window.location) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'doc') return;
+    params.set('page', page);
+    params.delete('new');
+    params.delete('preview');
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash || ''}`;
+    window.history.replaceState({ page }, '', nextUrl);
+  } catch (_) {}
+}
+
+function applyDeepLinkAfterAuth(acc) {
+  let targetPage = getDefaultLandingPage(acc);
+  let newDocType = '';
+  let previewDocId = '';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const reqPage = (params.get('page') || '').trim();
+    newDocType = (params.get('new') || '').trim();
+    previewDocId = (params.get('preview') || '').trim();
+    if (reqPage && canAccessPage(reqPage, acc)) {
+      targetPage = reqPage;
+    } else if (newDocType && canAccessPage(newDocType, acc)) {
+      targetPage = newDocType;
+    }
+  } catch (_) {}
+
+  navigateTo(targetPage, { skipUrlSync: Boolean(newDocType || previewDocId) });
+
+  if (newDocType && DOC_META[newDocType] && canAccessPage(newDocType, acc)) {
+    setTimeout(() => openDocModal(newDocType), 50);
+    syncUrlQueryForPage(targetPage);
+  } else if (previewDocId) {
+    const foundDoc = (db.documents || []).find((d) => d.id === previewDocId);
+    if (foundDoc && canAccessPage(foundDoc.type, acc)) {
+      setTimeout(() => openPreviewModal(previewDocId), 50);
+    }
+    syncUrlQueryForPage(targetPage);
+  }
+}
+
+function navigateTo(page, opts = {}) {
   if (!canAccessPage(page)) {
     const isReportPage = page === 'profit' || page === 'daily-cash';
     showToast(
@@ -2179,6 +2397,10 @@ function navigateTo(page) {
   document.querySelectorAll('.nav-item').forEach((btn) => btn.classList.remove('active'));
   const activeBtn = document.getElementById(`nav-${page}`);
   if (activeBtn) activeBtn.classList.add('active');
+
+  if (!opts || !opts.skipUrlSync) {
+    syncUrlQueryForPage(page);
+  }
 
   renderCurrentPage();
 }
@@ -2776,9 +2998,9 @@ function renderDocumentListPage(container, docType) {
                         return `
                           <tr class="${cancelled ? 'opacity-60 bg-rose-50/30' : ''}">
                             <td>
-                              <button onclick="openPreviewModal('${d.id}')" class="font-bold text-sky-700 hover:underline text-left ${cancelled ? 'line-through' : ''}">
+                              <a href="?page=${d.type}&preview=${d.id}" onclick="return handleDocPreviewLinkClick(event, '${d.id}')" title="คลิกเพื่อดูเอกสาร • คลิกขวาเพื่อเปิดบิลนี้ในแท็บใหม่" class="font-bold text-sky-700 hover:underline text-left inline-block ${cancelled ? 'line-through' : ''}">
                                 ${d.docNo}
-                              </button>
+                              </a>
                               ${d.reference ? `<div class="text-[11px] text-slate-400">อ้างอิง: ${d.reference}</div>` : ''}
                             </td>
                             <td>
@@ -4138,12 +4360,22 @@ function renderSettingsPage(container) {
                    placeholder="https://script.google.com/macros/s/AKfycb.../exec"
                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs md:text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
           </div>
-          <div class="flex items-center gap-2 pb-1">
-            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-              <input id="gsheetAutoSyncInput" type="checkbox" ${gcfg.autoSync ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
-              <span>ซิงก์ขึ้น Google Sheets อัตโนมัติทุกครั้งที่บันทึก</span>
-            </label>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">🔐 รหัสเชื่อมต่อองค์กร (Org Key — ไม่บังคับ)</label>
+            <input id="gsheetOrgKeyInput" type="password" value="${(gcfg.orgKey || '').replace(/"/g, '&quot;')}"
+                   placeholder="ใส่ให้ตรงกับที่ตั้งใน Sheet (ถ้าเปิดล็อก)"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs md:text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
           </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            <input id="gsheetAutoSyncInput" type="checkbox" ${gcfg.autoSync ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
+            <span>ซิงก์ขึ้น Google Sheets อัตโนมัติทุกครั้งที่บันทึก</span>
+          </label>
+          <button type="button" onclick="copyOrgInviteLink()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-share-nodes text-emerald-400"></i> คัดลอกลิงก์เชิญพนักงานเข้าใช้งาน (ส่งในกลุ่มไลน์อู่)
+          </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -6268,30 +6500,56 @@ function exportInventoryToExcel() {
 }
 
 // ============================================================================
-// Bootstrap App on Load (รองรับระบบจดจำเครื่องผ่านชื่อยูเซอร์)
+// Bootstrap App on Load (รองรับลิงก์เชิญองค์กร, เปิดหลายแท็บพร้อมกัน และจดจำเครื่อง)
 // ============================================================================
+window.addEventListener('storage', (ev) => {
+  try {
+    if (ev.key === STORAGE_KEY && ev.newValue) {
+      const updated = JSON.parse(ev.newValue);
+      if (updated && Array.isArray(updated.documents)) {
+        db = updated;
+        if (currentAccountId) {
+          updateAccountUI();
+          renderCurrentPage();
+        }
+      }
+    } else if (ev.key === ACTIVE_TAB_SESSION_KEY && !ev.newValue) {
+      // หากกดออกจากระบบในแท็บอื่น ให้ทุกแท็บล็อกเอาต์พร้อมกัน
+      sessionStorage.removeItem(SESSION_USER_KEY);
+      document.getElementById('appShell')?.classList.add('hidden');
+      document.getElementById('loginScreen')?.classList.remove('hidden');
+    }
+  } catch (_) {}
+});
+
 window.addEventListener('DOMContentLoaded', async () => {
+  const capturedOrgKey = captureOrgKeyFromUrl();
   await loadDatabase();
   if (checkOnlineCustomerMode()) return;
 
-  const savedSessionUser = sessionStorage.getItem(SESSION_USER_KEY);
+  const savedSessionUser = sessionStorage.getItem(SESSION_USER_KEY) || localStorage.getItem(ACTIVE_TAB_SESSION_KEY);
   const sessionAcc = savedSessionUser ? db.accounts.find((a) => a.id === savedSessionUser) : null;
   const rememberedAcc = !sessionAcc ? tryAutoLoginRememberedDevice() : null;
   const activeAcc = sessionAcc || rememberedAcc;
 
   if (activeAcc) {
     currentAccountId = activeAcc.id;
-    sessionStorage.setItem(SESSION_USER_KEY, activeAcc.id);
+    setActiveTabSession(activeAcc.id);
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
     updateAccountUI();
-    navigateTo(getDefaultLandingPage(activeAcc));
-    if (rememberedAcc) {
+    applyDeepLinkAfterAuth(activeAcc);
+    if (capturedOrgKey) {
+      showToast('บันทึกรหัสเชื่อมต่อองค์กรลงเครื่องนี้เรียบร้อยแล้ว ✓', 'success');
+    } else if (rememberedAcc) {
       showToast(`เข้าสู่ระบบอัตโนมัติ (จดจำเครื่องนี้สำหรับ @${activeAcc.username})`, 'info');
     }
   } else {
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
     applyRememberedUsernameToLoginForm();
+    if (capturedOrgKey) {
+      showToast('เชื่อมรหัสองค์กรเรียบร้อยแล้ว! กรุณาเข้าสู่ระบบด้วย Username ของคุณ', 'success');
+    }
   }
 });
