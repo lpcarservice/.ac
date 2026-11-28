@@ -114,7 +114,7 @@
   <!-- 3. Main Application Shell (Hidden until logged in) -->
   <div id="appShell" class="hidden">
     <!-- Mobile Backdrop -->
-    <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-[45] hidden lg:hidden"></div>
 
     <!-- Sidebar (Blue & White Theme) -->
     <aside id="sidebar" class="sidebar no-print">
@@ -241,18 +241,18 @@
     <div class="main-layout">
       <!-- Top Bar -->
       <header class="topbar no-print">
-        <div class="flex items-center gap-3">
-          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
-            <i class="fa-solid fa-bars text-lg"></i>
+        <div class="topbar-left flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" aria-label="เปิดเมนู" class="topbar-menu-btn lg:hidden w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-bars text-base"></i>
           </button>
-          <div>
-            <h1 id="pageHeaderTitle" class="text-lg md:text-xl font-bold text-slate-800">รายงานต้นทุน-กำไรสุทธิรายวัน</h1>
-            <p id="pageHeaderSubtitle" class="text-xs text-slate-500">แอลพีคาร์เซอร์วิส (บิลทั่วไป/เงินสด ไม่มี VAT)</p>
+          <div class="min-w-0">
+            <h1 id="pageHeaderTitle" class="text-lg md:text-xl font-bold text-slate-800 truncate">รายงานต้นทุน-กำไรสุทธิรายวัน</h1>
+            <p id="pageHeaderSubtitle" class="text-xs text-slate-500 truncate">แอลพีคาร์เซอร์วิส (บิลทั่วไป/เงินสด ไม่มี VAT)</p>
           </div>
         </div>
 
         <!-- Logged-in User Info & Quick Action Buttons -->
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="topbar-actions flex items-center gap-2 flex-wrap">
           <div class="hidden sm:flex items-center gap-2 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 text-xs">
             <i class="fa-solid fa-user-check text-sky-600"></i>
             <span class="text-slate-600">ผู้ใช้งาน:</span>
@@ -262,19 +262,19 @@
             </button>
           </div>
 
-          <button id="topBarSyncBtn" onclick="manualSyncNow()" title="ดึงข้อมูลล่าสุด / ซิงก์ฐานข้อมูล" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+          <button id="topBarSyncBtn" onclick="manualSyncNow()" title="ดึงข้อมูลล่าสุด / ซิงก์ฐานข้อมูล" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
             <i id="topBarSyncIcon" class="fa-solid fa-arrows-rotate text-sky-600"></i>
             <span class="hidden md:inline">ซิงก์</span>
           </button>
 
-          <a id="quickBtnCS" href="?page=CS&new=CS" onclick="return handleQuickNewDocClick(event, 'CS')" title="คลิกเพื่อเปิดบิลขายสด • คลิกขวาเพื่อเปิดในแท็บใหม่" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition no-underline">
-            <i class="fa-solid fa-money-bill-wave"></i> ขายสดหน้าร้าน
+          <a id="quickBtnCS" href="?page=CS&new=CS" onclick="return handleQuickNewDocClick(event, 'CS')" title="คลิกเพื่อเปิดบิลขายสด • คลิกขวาเพื่อเปิดในแท็บใหม่" class="topbar-quick-btn px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-sm transition no-underline">
+            <i class="fa-solid fa-money-bill-wave"></i> <span>ขายสดหน้าร้าน</span>
           </a>
-          <a id="quickBtnQT" href="?page=QT&new=QT" onclick="return handleQuickNewDocClick(event, 'QT')" title="คลิกเพื่อสร้างใบเสนอราคา • คลิกขวาเพื่อเปิดในแท็บใหม่" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs md:text-sm font-semibold flex items-center gap-1.5 transition no-underline">
-            <i class="fa-solid fa-plus"></i> ใบเสนอราคา
+          <a id="quickBtnQT" href="?page=QT&new=QT" onclick="return handleQuickNewDocClick(event, 'QT')" title="คลิกเพื่อสร้างใบเสนอราคา • คลิกขวาเพื่อเปิดในแท็บใหม่" class="topbar-quick-btn px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs md:text-sm font-semibold flex items-center justify-center gap-1.5 transition no-underline">
+            <i class="fa-solid fa-plus"></i> <span>ใบเสนอราคา</span>
           </a>
-          <a id="quickBtnRE" href="?page=RE&new=RE" onclick="return handleQuickNewDocClick(event, 'RE')" title="คลิกเพื่อออกใบเสร็จรับเงิน • คลิกขวาเพื่อเปิดในแท็บใหม่" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition no-underline">
-            <i class="fa-solid fa-plus"></i> ออกใบเสร็จรับเงิน
+          <a id="quickBtnRE" href="?page=RE&new=RE" onclick="return handleQuickNewDocClick(event, 'RE')" title="คลิกเพื่อออกใบเสร็จรับเงิน • คลิกขวาเพื่อเปิดในแท็บใหม่" class="topbar-quick-btn px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-sm transition no-underline">
+            <i class="fa-solid fa-plus"></i> <span>ออกใบเสร็จรับเงิน</span>
           </a>
         </div>
       </header>
@@ -405,7 +405,7 @@
 
           <!-- Items Table -->
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-xs md:text-sm border-collapse">
+            <table class="w-full min-w-[680px] text-xs md:text-sm border-collapse">
               <thead>
                 <tr class="bg-sky-600 text-white">
                   <th class="py-2.5 px-2.5 text-center w-10">#</th>
@@ -784,7 +784,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+  <div id="toastContainer" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 z-[95] space-y-2 no-print"></div>
 
   <script src="logo-data.js"></script>
   <script src="app.js"></script>

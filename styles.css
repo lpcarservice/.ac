@@ -382,15 +382,186 @@ body {
   }
 }
 
-/* Mobile Responsive */
-@media (max-width: 1024px) {
+/* ==========================================================================
+   Mobile & Tablet Responsive Polish (ไม่กระทบเลย์เอาต์ PC >= 1024px)
+   ========================================================================== */
+@media (max-width: 1023px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   .sidebar {
     transform: translateX(-100%);
+    height: 100vh;
+    height: 100dvh;
+    width: 270px;
+    max-width: 84vw;
+    z-index: 50;
   }
+
   .sidebar.open {
     transform: translateX(0);
   }
+
   .main-layout {
     margin-left: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
+  /* จัด Topbar ฝั่งมือถือ/แท็บเล็ตเป็น 2 แถวสมดุล ไม่ชนกัน ไม่ล้นจอ */
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .topbar-left {
+    width: 100%;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  .topbar-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topbar-actions > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .topbar-actions > #topBarSyncBtn {
+    flex: 0 0 auto;
+    min-width: 38px;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .topbar-actions > .topbar-quick-btn {
+    flex: 1 1 0;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  /* แก้บั๊ก A4 Preview ถูกตัดฝั่งซ้ายบนหน้าจอแคบ — ให้เลื่อนดูได้เต็มแผ่นตั้งแต่ขอบซ้าย */
+  .a4-preview-wrapper {
+    justify-content: flex-start;
+    padding: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .a4-paper {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  #mainContent {
+    padding: 12px !important;
+  }
+
+  #pageHeaderTitle {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  /* ซ่อนคำอธิบายยาวใต้หัวข้อบนจอมือถือเล็ก เพื่อไม่ให้ Topbar กินพื้นที่จอ */
+  #pageHeaderSubtitle {
+    display: none;
+  }
+
+  .topbar-actions > .topbar-quick-btn {
+    font-size: 0.7rem;
+    padding: 0 7px;
+    gap: 4px;
+  }
+
+  /* ตารางบนมือถือ: เลื่อนซ้าย-ขวาได้ลื่น ช่องอ่านง่ายไม่เบียด */
+  .fa-table-container > .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fa-table {
+    font-size: 0.8rem;
+  }
+
+  .fa-table th,
+  .fa-table td {
+    padding: 9px 10px;
+  }
+
+  .status-select {
+    font-size: 0.72rem;
+    padding: 4px 22px 4px 9px;
+    max-width: 170px;
+  }
+
+  /* ช่องค้นหาในหน้าต่างๆ ขยายเต็มความกว้างบนมือถือ ไม่ล้นขอบ */
+  #docSearchInput,
+  #inventorySearchInput,
+  #contactSearchInput,
+  #vehicleSearchInput {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* ปรับทุก Modal ให้พอดีจอมือถือ ไม่ล้นขอบ และเลื่อนขึ้น-ลงได้สบาย */
+  #docModal,
+  #productModal,
+  #contactModal,
+  #contactPickerModal,
+  #stockPickerModal,
+  #stockHistoryModal,
+  #previewModal {
+    padding: 8px !important;
+  }
+
+  #docModal > div,
+  #productModal > div,
+  #contactModal > div,
+  #contactPickerModal > div,
+  #stockPickerModal > div,
+  #stockHistoryModal > div,
+  #previewModal > div {
+    margin-top: 4px !important;
+    margin-bottom: 12px !important;
+    border-radius: 16px !important;
+  }
+
+  /* จัดหน้าต่างเพิ่ม/แก้ไขสินค้าให้ช่องตัวเลขไม่บีบแคบเกินไปบนมือถือ */
+  #productModal .grid-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* หน้าล็อกอินบนมือถือให้พอดีจอเหนือคีย์บอร์ด */
+  #loginScreen {
+    padding: 12px;
+  }
+
+  #loginScreen form {
+    padding: 20px;
+  }
+
+  /* Toast notification เต็มความกว้างสมดุลบนมือถือ */
+  #toastContainer > div {
+    width: 100%;
+    max-width: 100%;
+    font-size: 0.78rem;
   }
 }
