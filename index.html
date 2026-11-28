@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LP CAR SERVICE — ระบบบัญชีและสต็อกอู่ซ่อมรถ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- 1. LOGIN SCREEN (หน้าล็อกอินด้วย Username / อีเมล และรหัสผ่านของแต่ละคน) -->
+  <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-sky-900 via-sky-800 to-slate-900 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-white/20">
+      <!-- Top Brand Header with Official Shop Logo -->
+      <div class="bg-gradient-to-r from-sky-700 to-sky-600 p-7 text-center text-white">
+        <div class="bg-white rounded-2xl px-5 py-3.5 inline-flex items-center justify-center mx-auto shadow-lg mb-3">
+          <img src="logo-cropped.png" alt="LP CAR SERVICE" class="h-14 w-auto object-contain" />
+        </div>
+        <h1 class="text-xl font-bold tracking-wide">แอลพีคาร์เซอร์วิส (LP CAR SERVICE)</h1>
+        <p class="text-xs text-sky-100 mt-1">ระบบบัญชี สต็อกอะไหล่ และรายงานกำไรอู่ซ่อมรถ</p>
+      </div>
+
+      <!-- Login Form -->
+      <form onsubmit="handleLoginSubmit(event)" class="p-7 space-y-5">
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span id="loginErrorText">ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">
+            <i class="fa-solid fa-user text-sky-600 mr-1"></i> ชื่อผู้ใช้งาน (Username) หรือ อีเมล
+          </label>
+          <input id="loginUsername" type="text" required autocomplete="username"
+                 placeholder="กรอกชื่อผู้ใช้งาน หรือ อีเมล"
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">
+            <i class="fa-solid fa-key text-sky-600 mr-1"></i> รหัสผ่าน (Password)
+          </label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required autocomplete="current-password"
+                   placeholder="กรอกรหัสผ่านของคุณ"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-sm">
+              <i id="loginEyeIcon" class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+            <input id="loginRememberDevice" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+            <span>จดจำเครื่องนี้ด้วยชื่อผู้ใช้งานนี้</span>
+          </label>
+          <button type="button" id="btnForgetDeviceUser" onclick="forgetRememberedDevice()" class="hidden text-rose-500 hover:underline font-medium">
+            ล้างเครื่องที่จดจำ
+          </button>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Online Customer Bill Viewer Mode (Shown when opening shared online bill link ?doc=...) -->
+  <div id="customerOnlineView" class="hidden min-h-screen bg-slate-100 py-6 px-3">
+    <div class="max-w-4xl mx-auto">
+      <div class="bg-white rounded-xl shadow-sm border border-sky-100 p-4 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3">
+          <img src="logo-cropped.png" alt="LP CAR SERVICE" class="h-9 w-auto object-contain" />
+          <div>
+            <div class="font-bold text-slate-800" id="onlineViewTitle">เอกสารออนไลน์ — แอลพีคาร์เซอร์วิส</div>
+            <div class="text-xs text-slate-500">ตรวจสอบรายละเอียดเอกสาร สั่งพิมพ์ หรือบันทึกเป็นรูปภาพได้ทันที</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copyDocAsImageToClipboard()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-copy"></i> คัดลอกรูปบิล (กด Ctrl+V ใน LINE)
+          </button>
+          <button onclick="downloadDocAsImage()" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-download"></i> ดาวน์โหลดรูป (.PNG)
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium flex items-center gap-2">
+            <i class="fa-solid fa-print"></i> พิมพ์ / PDF
+          </button>
+          <button onclick="exitOnlineCustomerView()" class="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-sm">
+            เข้าสู่ระบบอู่
+          </button>
+        </div>
+      </div>
+      <div id="onlinePaperContainer" class="a4-preview-wrapper"></div>
+    </div>
+  </div>
+
+  <!-- 3. Main Application Shell (Hidden until logged in) -->
+  <div id="appShell" class="hidden">
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar (Blue & White Theme) -->
+    <aside id="sidebar" class="sidebar no-print">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-center shadow">
+            <img src="logo-cropped.png" alt="LP CAR SERVICE" class="h-7 w-auto object-contain" />
+          </div>
+          <div>
+            <div class="font-bold text-sm tracking-wide text-white leading-tight">แอลพีคาร์เซอร์วิส</div>
+            <div class="text-[11px] text-sky-200">สันทราย เชียงใหม่</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <!-- Current Account Card inside Sidebar -->
+      <div class="mx-3 mt-4 p-3 rounded-xl bg-white/10 border border-white/15">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="sidebarUserAvatar" class="w-9 h-9 rounded-full bg-sky-400 text-sky-950 font-bold flex items-center justify-center text-sm shrink-0">
+              B
+            </div>
+            <div class="min-w-0">
+              <div id="sidebarUserName" class="font-semibold text-sm text-white leading-tight truncate">BOSS</div>
+              <div id="sidebarUserRoleBadge" class="text-[11px] text-sky-200 truncate">boss@lpcarservice.com</div>
+            </div>
+          </div>
+          <button onclick="logoutAccount()" title="ออกจากระบบ" class="px-2.5 py-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-xs text-white font-medium transition shrink-0">
+            <i class="fa-solid fa-power-off"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <div class="flex-1 overflow-y-auto py-2">
+        <!-- OWNER ONLY: ภาพรวม & รายงาน (สงวนเฉพาะเจ้าของกิจการเท่านั้น) -->
+        <div id="nav-section-reports">
+          <div class="nav-section-title">ภาพรวม & รายงาน (เจ้าของกิจการ)</div>
+          <button id="nav-profit" onclick="navigateTo('profit')" class="nav-item active">
+            <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+            <span>ต้นทุน-กำไรรายวัน</span>
+          </button>
+          <button id="nav-daily-cash" onclick="navigateTo('daily-cash')" class="nav-item">
+            <i class="fa-solid fa-cash-register w-5 text-center"></i>
+            <span>สรุปยอดรับเงินประจำวัน</span>
+          </button>
+        </div>
+
+        <div id="nav-section-sales">
+          <div class="nav-section-title">เอกสารงานซ่อม / ขาย (ขาออก)</div>
+          <button id="nav-CS" onclick="navigateTo('CS')" class="nav-item">
+            <i class="fa-solid fa-money-bill-wave w-5 text-center"></i>
+            <span>ขายสด (CS)</span>
+          </button>
+          <button id="nav-QT" onclick="navigateTo('QT')" class="nav-item">
+            <i class="fa-solid fa-file-signature w-5 text-center"></i>
+            <span>ใบเสนอราคา (QT)</span>
+          </button>
+          <button id="nav-BL" onclick="navigateTo('BL')" class="nav-item">
+            <i class="fa-solid fa-file-invoice w-5 text-center"></i>
+            <span>ใบวางบิล (BL)</span>
+          </button>
+          <button id="nav-RE" onclick="navigateTo('RE')" class="nav-item">
+            <i class="fa-solid fa-receipt w-5 text-center"></i>
+            <span>ใบเสร็จรับเงิน (RE)</span>
+          </button>
+        </div>
+
+        <div id="nav-section-purchase">
+          <div class="nav-section-title">ซื้ออะไหล่ / ค่าใช้จ่าย (ขาเข้า)</div>
+          <button id="nav-PO" onclick="navigateTo('PO')" class="nav-item">
+            <i class="fa-solid fa-cart-shopping w-5 text-center"></i>
+            <span>ใบสั่งซื้อ (PO)</span>
+          </button>
+          <button id="nav-RI" onclick="navigateTo('RI')" class="nav-item">
+            <i class="fa-solid fa-boxes-packing w-5 text-center"></i>
+            <span>ใบรับสินค้าเข้าสต็อก (RI)</span>
+          </button>
+          <button id="nav-EXP" onclick="navigateTo('EXP')" class="nav-item">
+            <i class="fa-solid fa-screwdriver-wrench w-5 text-center"></i>
+            <span>ค่าใช้จ่ายงานนอก/โรงกลึง (ค1)</span>
+          </button>
+          <button id="nav-PAY" onclick="navigateTo('PAY')" class="nav-item">
+            <i class="fa-solid fa-money-check-dollar w-5 text-center"></i>
+            <span>ใบสำคัญจ่าย/รายจ่ายอู่ (ค2)</span>
+          </button>
+        </div>
+
+        <div id="nav-section-inventory">
+          <div class="nav-section-title">คลังอะไหล่ & ทะเบียนประวัติ</div>
+          <button id="nav-inventory" onclick="navigateTo('inventory')" class="nav-item">
+            <i class="fa-solid fa-warehouse w-5 text-center"></i>
+            <span>สต็อกสินค้า & บริการ</span>
+          </button>
+          <button id="nav-contacts" onclick="navigateTo('contacts')" class="nav-item">
+            <i class="fa-solid fa-address-book w-5 text-center"></i>
+            <span>ทะเบียนลูกค้า / สถานประกอบการ</span>
+          </button>
+          <button id="nav-vehicles" onclick="navigateTo('vehicles')" class="nav-item">
+            <i class="fa-solid fa-car-side w-5 text-center"></i>
+            <span>ประวัติรถลูกค้าตามทะเบียน</span>
+          </button>
+          <button id="nav-settings" onclick="navigateTo('settings')" class="nav-item">
+            <i class="fa-solid fa-sliders w-5 text-center"></i>
+            <span>ตั้งค่าอู่ & จัดการผู้ใช้งาน</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Sync Status -->
+      <div class="p-3 border-t border-white/10 text-xs text-sky-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span id="syncStatusText">ฐานข้อมูล: Google Drive</span>
+        </div>
+        <span class="opacity-75">v1.1</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-layout">
+      <!-- Top Bar -->
+      <header class="topbar no-print">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div>
+            <h1 id="pageHeaderTitle" class="text-lg md:text-xl font-bold text-slate-800">รายงานต้นทุน-กำไรสุทธิรายวัน</h1>
+            <p id="pageHeaderSubtitle" class="text-xs text-slate-500">แอลพีคาร์เซอร์วิส (บิลทั่วไป/เงินสด ไม่มี VAT)</p>
+          </div>
+        </div>
+
+        <!-- Logged-in User Info & Quick Action Buttons -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="hidden sm:flex items-center gap-2 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 text-xs">
+            <i class="fa-solid fa-user-check text-sky-600"></i>
+            <span class="text-slate-600">ผู้ใช้งาน:</span>
+            <span id="topBarLoggedInUser" class="font-bold text-sky-800">BOSS</span>
+            <button onclick="logoutAccount()" class="ml-1 text-rose-600 hover:underline font-medium">
+              (สลับบัญชี/ออก)
+            </button>
+          </div>
+
+          <button id="topBarSyncBtn" onclick="manualSyncNow()" title="ดึงข้อมูลล่าสุด / ซิงก์ฐานข้อมูล" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i id="topBarSyncIcon" class="fa-solid fa-arrows-rotate text-sky-600"></i>
+            <span class="hidden md:inline">ซิงก์</span>
+          </button>
+
+          <button id="quickBtnCS" onclick="openDocModal('CS')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-money-bill-wave"></i> ขายสดหน้าร้าน
+          </button>
+          <button id="quickBtnQT" onclick="openDocModal('QT')" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs md:text-sm font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i> ใบเสนอราคา
+          </button>
+          <button id="quickBtnRE" onclick="openDocModal('RE')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-plus"></i> ออกใบเสร็จรับเงิน
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Page Container -->
+      <main id="mainContent" class="p-4 md:p-6 flex-1 max-w-7xl w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Create / Edit Document Modal -->
+  <div id="docModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden overflow-y-auto p-2 md:p-6 no-print">
+    <div class="bg-white rounded-2xl max-w-5xl w-full mx-auto my-4 shadow-2xl border border-slate-200 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-sky-700 to-sky-600 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center text-lg">
+            <i id="docModalIcon" class="fa-solid fa-file-invoice"></i>
+          </div>
+          <div>
+            <h2 id="docModalTitle" class="text-lg font-bold leading-tight">สร้างเอกสารใหม่</h2>
+            <div id="docModalSubtitle" class="text-xs text-sky-100">ออกโดย: BOSS | บิลทั่วไป (ไม่มี VAT)</div>
+          </div>
+        </div>
+        <button onclick="closeDocModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 md:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <!-- Quick Contact & Category Bar -->
+        <div class="bg-sky-50/80 border border-sky-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openContactPickerModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-address-book"></i> ดึงประวัติลูกค้า / สถานประกอบการ & รุ่นรถ
+            </button>
+            <span id="docSelectedContactBadge" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <div class="flex items-center gap-1.5">
+              <label class="font-semibold text-slate-600 whitespace-nowrap">บันทึกไว้ในหมวด:</label>
+              <select id="docContactCategory" onchange="handleDocCategorySelectChange(this)" class="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white text-xs font-semibold text-sky-900 focus:ring-2 focus:ring-sky-500 focus:outline-none"></select>
+            </div>
+            <label class="flex items-center gap-1.5 text-slate-700 cursor-pointer select-none font-medium">
+              <input id="docSaveToContact" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+              <span>จำประวัติ & รุ่นรถลงทะเบียน</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Top Metadata Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label id="partyNameLabel" class="block text-xs font-semibold text-slate-600 mb-1">ชื่อลูกค้า / ผู้ติดต่อ *</label>
+            <input id="docPartyName" list="contactNameSuggestions" type="text" oninput="onDocPartyNameInput()" placeholder="พิมพ์ชื่อหรือกดดึงประวัติ (เช่น คุณ เนม)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <datalist id="contactNameSuggestions"></datalist>
+          </div>
+          <div>
+            <label id="partyPhoneLabel" class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ / ข้อมูลติดต่อ</label>
+            <input id="docPartyPhone" type="text" placeholder="เช่น 085-507-5270" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่องาน / ทะเบียนรถ & รุ่นรถ & เลขไมล์ *</label>
+            <input id="docProjectVehicle" list="vehicleSuggestions" type="text" placeholder="เช่น suzuki swift จษ3424ชม. เลขไมล์104127" class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-sky-50/40 text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <datalist id="vehicleSuggestions"></datalist>
+            <div id="docQuickVehicleChips" class="flex flex-wrap gap-1 mt-1.5"></div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ที่อยู่ / เลขผู้เสียภาษี (ถ้ามี)</label>
+            <input id="docPartyAddress" type="text" placeholder="ระบุที่อยู่หรือรายละเอียดเพิ่มเติม (ไม่บังคับ)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่เอกสาร</label>
+              <input id="docNumberInput" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-sky-700" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่เอกสาร</label>
+              <input id="docDateInput" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เครดิต (วัน)</label>
+            <input id="docCreditDays" type="number" min="0" value="0" onchange="updateDueDateFromCredit()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">วันครบกำหนด</label>
+            <input id="docDueDateInput" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">อ้างอิง / ช่องทางชำระเงิน</label>
+              <input id="docRefInput" type="text" placeholder="เช่น เงินสด / โอนกสิกร" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">สถานะเอกสาร</label>
+              <select id="docStatusInput" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-sky-500 focus:outline-none"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Add Item Buttons (Supports ก. Stock/Service, ข. Non-Stock Fresh Buy, ค1. Outsource/Labor Cost) -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-sky-600"></i> รายการในเอกสาร
+            </div>
+            <div id="docItemActionButtons" class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openStockPickerModal()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-warehouse"></i> + เลือกอะไหล่/บริการจากคลัง (ก.)
+              </button>
+              <button type="button" id="btnAddServiceLabor" onclick="addDocItemRow('SERVICE')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-hand-holding-dollar"></i> + ค่าจ้าง/ค่าแรงบริการ
+              </button>
+              <button type="button" id="btnAddFreshPart" onclick="addDocItemRow('FRESH_PART')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-bolt"></i> + อะไหล่ซื้อสดหน้าร้าน (ข. ใส่ทุนได้ทันที)
+              </button>
+              <button type="button" id="btnAddLaborOutsource" onclick="addDocItemRow('OUTSOURCE')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-screwdriver-wrench"></i> + งานนอก/โรงกลึง/ค่าแรงช่าง (ค1.)
+              </button>
+              <button type="button" onclick="addDocItemRow('GENERAL')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">
+                + เพิ่มแถวว่าง
+              </button>
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-xs md:text-sm border-collapse">
+              <thead>
+                <tr class="bg-sky-600 text-white">
+                  <th class="py-2.5 px-2.5 text-center w-10">#</th>
+                  <th class="py-2.5 px-2.5 text-left w-28">ประเภท/รหัส</th>
+                  <th class="py-2.5 px-2.5 text-left">รายละเอียด (ชื่ออะไหล่ / บริการ / งานซ่อม)</th>
+                  <th class="py-2.5 px-2.5 text-right w-20">จำนวน</th>
+                  <th class="py-2.5 px-2.5 text-center w-20">หน่วย</th>
+                  <th id="thCostColumn" class="py-2.5 px-2.5 text-right w-28 bg-sky-800/60" title="ต้นทุนต่อหน่วยสำหรับคำนวณกำไร (ไม่แสดงในบิลที่พิมพ์ให้ลูกค้า)">
+                    ทุน/หน่วย (หลังบ้าน)
+                  </th>
+                  <th id="thPriceColumn" class="py-2.5 px-2.5 text-right w-28">ราคาต่อหน่วย</th>
+                  <th class="py-2.5 px-2.5 text-right w-28">ยอดรวม</th>
+                  <th class="py-2.5 px-2 text-center w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="docItemsTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+          <p id="costColumnHint" class="text-[11px] text-slate-500 mt-1.5">
+            💡 <b>หมายเหตุ:</b> ช่อง <span class="text-sky-700 font-semibold">"ทุน/หน่วย (หลังบ้าน)"</span> ใช้สำหรับคำนวณต้นทุน (ก, ข, ค1) เท่านั้น <b>จะไม่ปรากฏในใบเสนอราคา/ใบวางบิล/ใบเสร็จรับเงินที่ส่งให้ลูกค้า</b>
+          </p>
+        </div>
+
+        <!-- Bottom Notes & Totals -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุท้ายเอกสาร (แสดงในบิล)</label>
+            <textarea id="docNotesInput" rows="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs md:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+          </div>
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+            <div class="flex justify-between text-sm text-slate-600">
+              <span>รวมเป็นเงิน</span>
+              <span id="docSubtotalDisplay" class="font-semibold text-slate-800">0.00 บาท</span>
+            </div>
+            <div class="flex items-center justify-between text-sm text-slate-600">
+              <span>ส่วนลดท้ายบิล (บาท)</span>
+              <input id="docDiscountInput" type="number" min="0" step="0.01" value="0" oninput="recalcDocModalTotals()" class="w-32 px-2.5 py-1 text-right rounded-lg border border-slate-300 text-sm font-medium bg-white" />
+            </div>
+            <div class="border-t border-slate-200 pt-2 flex justify-between items-baseline">
+              <span class="font-bold text-slate-800">จำนวนเงินรวมทั้งสิ้น (สุทธิ)</span>
+              <span id="docGrandTotalDisplay" class="text-xl font-extrabold text-sky-700">0.00 บาท</span>
+            </div>
+            <div id="docThaiBahtText" class="text-right text-xs text-slate-500">(ศูนย์บาทถ้วน)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-500">
+          ผู้ทำรายการ: <span id="modalFooterCreator" class="font-semibold text-slate-700">BOSS</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeDocModal()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-medium">
+            ปิดหน้าต่าง
+          </button>
+          <button type="button" id="btnSaveDoc" onclick="saveDocumentFromModal()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึกเอกสาร
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Stock Picker Modal (เลือกอะไหล่/บริการจากคลัง) -->
+  <div id="stockPickerModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden overflow-y-auto p-3 md:p-6 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full mx-auto my-8 shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-sky-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-boxes-stacked"></i> เลือกอะไหล่ / บริการจากคลังสินค้า
+        </div>
+        <button onclick="closeStockPickerModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4">
+        <div class="flex flex-wrap gap-2 mb-3">
+          <input id="stockPickerSearch" type="text" oninput="renderStockPickerList()" placeholder="ค้นหารหัสสินค้า หรือ ชื่ออะไหล่ / บริการ..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          <select id="stockPickerTypeFilter" onchange="renderStockPickerList()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="ALL">ทุกประเภท</option>
+            <option value="STOCK">สินค้านับสต็อก</option>
+            <option value="SERVICE">บริการ / ค่าแรง</option>
+            <option value="NON_STOCK">สินค้าไม่นับสต็อก</option>
+          </select>
+        </div>
+        <div class="max-h-96 overflow-y-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs md:text-sm border-collapse">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="py-2 px-3 text-left">รหัส</th>
+                <th class="py-2 px-3 text-left">ชื่อสินค้า / บริการ</th>
+                <th class="py-2 px-3 text-right">คงเหลือ</th>
+                <th class="py-2 px-3 text-right">ราคาขาย</th>
+                <th class="py-2 px-3 text-center">เลือก</th>
+              </tr>
+            </thead>
+            <tbody id="stockPickerTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: A4 Document Preview, Print & Online Share Modal -->
+  <div id="previewModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden overflow-y-auto p-2 md:p-6">
+    <div class="max-w-5xl w-full mx-auto my-2">
+      <!-- Top Action Bar -->
+      <div class="bg-white rounded-t-2xl px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="previewModalBadge" class="badge badge-blue">QT</span>
+          <span id="previewModalDocTitle" class="font-bold text-slate-800 text-base">พรีวิวเอกสาร</span>
+          <div id="previewStatusContainer" class="flex items-center"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="previewConvertButtons" class="flex items-center gap-2"></div>
+
+          <button onclick="copyDocAsImageToClipboard()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm" title="คัดลอกรูปภาพไปกดวาง Ctrl+V ในแชท LINE ได้ทันที">
+            <i class="fa-solid fa-copy"></i> คัดลอกรูปวางใน LINE (Ctrl+V)
+          </button>
+          <button onclick="downloadDocAsImage()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-download"></i> เซฟไฟล์รูป (.PNG)
+          </button>
+          <button onclick="copyOnlineDocLink()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs md:text-sm font-semibold flex items-center gap-1.5">
+            <i class="fa-solid fa-link"></i> ลิงก์บิล
+          </button>
+          <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-print"></i> พิมพ์ / PDF
+          </button>
+          <button onclick="closePreviewModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-medium">
+            ปิด
+          </button>
+        </div>
+      </div>
+
+      <!-- A4 Paper Container -->
+      <div id="previewPaperWrapper" class="a4-preview-wrapper rounded-b-2xl">
+        <div id="printArea" class="a4-paper"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Add/Edit Product Modal -->
+  <div id="productModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden overflow-y-auto p-3 md:p-6 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full mx-auto my-10 shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-sky-700 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="productModalTitle" class="font-bold text-base">เพิ่มสินค้า / อะไหล่ / บริการ</h3>
+        <button onclick="closeProductModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <input type="hidden" id="prodEditId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสสินค้า/บริการ *</label>
+            <input id="prodCode" type="text" placeholder="เช่น A048, D056, Z-001" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภท *</label>
+            <select id="prodType" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="STOCK">สินค้านับสต็อก (ตัดสต็อก)</option>
+              <option value="SERVICE">บริการ / ค่าแรง (ไม่ตัดสต็อก)</option>
+              <option value="NON_STOCK">สินค้าไม่นับสต็อก</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสินค้า / รายละเอียดอะไหล่ *</label>
+          <input id="prodName" type="text" placeholder="เช่น น้ำมัน HAVOLINE FORMULA 10W-30(1L.)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+            <input id="prodCategory" type="text" placeholder="เช่น อะไหล่เครื่องยนต์, กรองเกียร์, บริการ" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หน่วยนับ</label>
+            <input id="prodUnit" type="text" placeholder="เช่น Pcs., กป., งาน" value="Pcs." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาทุน/หน่วย</label>
+            <input id="prodCost" type="number" step="0.01" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ราคาขาย/หน่วย</label>
+            <input id="prodPrice" type="number" step="0.01" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-sky-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนคงคลัง</label>
+            <input id="prodQty" type="number" step="0.01" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">แจ้งเตือนเมื่อสต็อกต่ำกว่า (ชิ้น)</label>
+          <input id="prodMinQty" type="number" step="1" value="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+
+        <!-- Product Image Upload / Google Drive Link / Preview -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <i class="fa-brands fa-google-drive text-emerald-600"></i> รูปภาพสินค้า (เก็บใน Google Drive + แสดงใน Sheet อัตโนมัติ)
+            </label>
+            <button type="button" id="prodImageRemoveBtn" onclick="clearProductModalImage()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">
+              <i class="fa-solid fa-trash-can mr-0.5"></i> ลบรูปภาพ
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-20 h-20 rounded-xl border border-slate-300 bg-white flex items-center justify-center overflow-hidden shrink-0">
+              <img id="prodImagePreview" src="" alt="ตัวอย่างรูปสินค้า" class="hidden w-full h-full object-cover" />
+              <div id="prodImagePlaceholder" class="text-slate-300 text-center text-xs">
+                <i class="fa-solid fa-camera text-xl block mb-0.5"></i>
+                <span class="text-[10px]">ยังไม่มีรูป</span>
+              </div>
+            </div>
+            <div class="flex-1 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="prodImageFileInput" class="cursor-pointer px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-upload"></i> เลือกรูป / ถ่ายรูปสินค้า
+                </label>
+                <input id="prodImageFileInput" type="file" accept="image/*" onchange="handleProductImageFileChange(event)" class="hidden" />
+                <span id="prodImageStatusText" class="text-[11px] text-slate-500">อัปโหลดเก็บ Google Drive อัตโนมัติ พร้อมลิงก์ดูใน Sheet</span>
+              </div>
+              <input id="prodImageUrlInput" type="url" oninput="handleProductImageUrlInput(this.value)" placeholder="หรือวางลิงก์ Google Drive / URL รูปภาพ (ไม่บังคับ)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+              <input type="hidden" id="prodImageData" value="" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeProductModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm">ยกเลิก</button>
+        <button onclick="saveProductFromModal()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">บันทึกสินค้า</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Preview for Product Image -->
+  <div id="imageLightboxModal" onclick="closeImageLightbox()" class="fixed inset-0 bg-slate-900/80 z-[80] hidden items-center justify-center p-4 no-print">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div id="imageLightboxTitle" class="font-bold text-sm truncate pr-2">รูปภาพสินค้า</div>
+        <button onclick="closeImageLightbox()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-4 bg-slate-50 flex flex-col items-center justify-center gap-3 min-h-[240px]">
+        <img id="imageLightboxImg" src="" alt="รูปสินค้า" class="max-h-[60vh] max-w-full rounded-xl object-contain shadow-sm" />
+        <a id="imageLightboxDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+          <i class="fa-brands fa-google-drive"></i> เปิดดูรูปต้นฉบับใน Google Drive
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Contact & Vehicle Picker Modal (ดึงประวัติลูกค้า/สถานประกอบการและรุ่นรถเข้าเอกสาร) -->
+  <div id="contactPickerModal" class="fixed inset-0 bg-slate-900/65 z-[60] hidden overflow-y-auto p-3 md:p-6 no-print">
+    <div class="bg-white rounded-2xl max-w-4xl w-full mx-auto my-6 shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-sky-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-address-book"></i> เลือกประวัติลูกค้า / สถานประกอบการ และรุ่นรถ
+        </div>
+        <button onclick="closeContactPickerModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex flex-wrap gap-2">
+          <input id="contactPickerSearch" type="text" oninput="renderContactPickerList()" placeholder="ค้นหาชื่อลูกค้า, สถานประกอบการ, เบอร์โทร, รุ่นรถ หรือทะเบียนรถ..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          <select id="contactPickerCategory" onchange="renderContactPickerList()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold text-slate-700"></select>
+          <button type="button" onclick="closeContactPickerModal(); openContactModal();" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-user-plus"></i> เพิ่มรายชื่อใหม่
+          </button>
+        </div>
+        <div class="max-h-[60vh] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100" id="contactPickerList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: Add / Edit Contact & Vehicles Modal (เพิ่ม/แก้ไขข้อมูลลูกค้า สถานประกอบการ หมวดหมู่ และรุ่นรถ) -->
+  <div id="contactModal" class="fixed inset-0 bg-slate-900/65 z-[65] hidden overflow-y-auto p-3 md:p-6 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full mx-auto my-8 shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-sky-700 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="contactModalTitle" class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-user-pen"></i> เพิ่ม / แก้ไขประวัติลูกค้า & สถานประกอบการ
+        </h3>
+        <button onclick="closeContactModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+        <input type="hidden" id="contactEditId" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อลูกค้า / ชื่อสถานประกอบการ / ร้านค้า *</label>
+            <input id="contactNameInput" type="text" placeholder="เช่น คุณ เนม หรือ หจก.พัฒนายนต์" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่ *</label>
+            <div class="flex gap-1.5">
+              <select id="contactCategoryInput" onchange="handleContactModalCategoryChange(this)" class="flex-1 px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm font-semibold text-sky-900 focus:ring-2 focus:ring-sky-500 focus:outline-none"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ / ข้อมูลติดต่อ</label>
+            <input id="contactPhoneInput" type="text" placeholder="เช่น 085-507-5270" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label>
+            <input id="contactTaxIdInput" type="text" placeholder="เช่น 0503517000243" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ที่อยู่ / สถานที่ตั้ง</label>
+          <input id="contactAddressInput" type="text" placeholder="ที่อยู่สำหรับพิมพ์ลงหัวเอกสาร" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+        </div>
+
+        <!-- Vehicles List for this Contact -->
+        <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-car text-sky-600"></i> รายการรถ / รุ่นรถ & ทะเบียนรถ (เพิ่มได้หลายคัน และแก้ไขได้)
+            </label>
+            <button type="button" onclick="addContactVehicleInputRow()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">
+              + เพิ่มคันรถ
+            </button>
+          </div>
+          <div id="contactVehiclesContainer" class="space-y-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุเพิ่มเติม (เช่น เงื่อนไขเครดิต / ประวัติสำคัญ)</label>
+          <textarea id="contactNotesInput" rows="2" placeholder="ระบุบันทึกช่วยจำ (ไม่บังคับ)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+      <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeContactModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm">ยกเลิก</button>
+        <button type="button" onclick="saveContactFromModal()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกประวัติ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: Product Stock Card / Movement History Modal (ประวัติการรับเข้า-ตัดออกสต็อกรายสินค้า) -->
+  <div id="stockHistoryModal" class="fixed inset-0 bg-slate-900/65 z-[60] hidden overflow-y-auto p-3 md:p-6 no-print">
+    <div class="bg-white rounded-2xl max-w-4xl w-full mx-auto my-6 shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-sky-700 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="stockHistoryModalTitle" class="font-bold text-base flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการเคลื่อนไหวสต็อกสินค้า
+          </h3>
+          <div id="stockHistoryModalSub" class="text-xs text-sky-100 mt-0.5">แสดงวันที่ เวลา จำนวนรับเข้า/ตัดออก และยอดคงเหลือทุกครั้ง</div>
+        </div>
+        <button onclick="closeStockHistoryModal()" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="stockHistoryModalBody" class="p-4 max-h-[75vh] overflow-y-auto"></div>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+        <button onclick="closeStockHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs (Excel Import & JSON Backup Restore) -->
+  <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileImport(event)" />
+  <input type="file" id="jsonRestoreInput" accept=".json" class="hidden" onchange="handleJsonBackupRestore(event)" />
+
+  <!-- Minimal Non-Intrusive Global Loading / Upload Overlay (แสดงเฉพาะตอนอัปโหลด/ซิงก์หนัก) -->
+  <div id="globalLoadingOverlay" class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-[90] hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-sky-100 px-6 py-5 max-w-xs w-full flex flex-col items-center text-center gap-3">
+      <div class="w-11 h-11 rounded-full border-4 border-sky-100 border-t-sky-600 animate-spin"></div>
+      <div>
+        <div id="globalLoadingTitle" class="font-bold text-slate-800 text-sm">กำลังประมวลผล...</div>
+        <div id="globalLoadingSub" class="text-xs text-slate-500 mt-0.5">กรุณารอสักครู่</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+
+  <script src="logo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
