@@ -1408,6 +1408,30 @@ function setTopBarSyncSpinning(spinning) {
   else icon.classList.remove('fa-spin');
 }
 
+// ในเครื่องยังไม่มีข้อมูลธุรกิจเลย (เช่น เพิ่งเปิดเครื่องใหม่ หรือดึงข้อมูลไม่สำเร็จ) — ห้ามถือว่าเป็นข้อมูลล่าสุด
+function isLocalDbEmpty() {
+  return (
+    !db ||
+    ((db.documents || []).length === 0 && (db.products || []).length === 0 && (db.contacts || []).length === 0)
+  );
+}
+
+// เซสชันใช้ไม่ได้ (หมดอายุ / ระบบอัปเดตความปลอดภัย / ถูกยกเลิกสิทธิ์) -> พากลับหน้าเข้าสู่ระบบเสมอ
+function forceRelogin(message) {
+  clearActiveTabSession();
+  setSessionToken('');
+  if (remoteSaveTimer) clearTimeout(remoteSaveTimer);
+  updateSyncIndicator(false, 'กรุณาเข้าสู่ระบบใหม่');
+  const shell = document.getElementById('appShell');
+  const wasInApp = shell && !shell.classList.contains('hidden');
+  shell?.classList.add('hidden');
+  document.getElementById('loginScreen')?.classList.remove('hidden');
+  if (typeof applyRememberedUsernameToLoginForm === 'function') applyRememberedUsernameToLoginForm();
+  if (wasInApp) {
+    showToast(message || 'เซสชันหมดอายุหรือระบบอัปเดตความปลอดภัย กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'warning');
+  }
+}
+
 async function syncPullFromGoogleSheets(showModal = false) {
   const cfg = getGoogleSheetConfig();
   if (!cfg.url) return { ok: false, reason: 'NO_URL' };
@@ -1421,8 +1445,8 @@ async function syncPullFromGoogleSheets(showModal = false) {
       if (!json.empty && json.data && Array.isArray(json.data.documents)) {
         const remoteUpdated = json.updatedAt || json.data.meta?.updatedAt || '';
         const localUpdated = db?.meta?.updatedAt || '';
-        // ถ้าเปิดกดดึงเอง หรือข้อมูลบน Google Sheets ใหม่กว่าในเครื่อง -> ใช้ข้อมูลจาก Google Sheets
-        if (showModal || !localUpdated || remoteUpdated >= localUpdated) {
+        // ถ้าเปิดกดดึงเอง, ในเครื่องยังว่างเปล่า หรือข้อมูลบน Google Sheets ใหม่กว่าในเครื่อง -> ใช้ข้อมูลจาก Google Sheets
+        if (showModal || isLocalDbEmpty() || !localUpdated || remoteUpdated >= localUpdated) {
           db = json.data;
           db.googleSheet = { url: cfg.url, autoSync: cfg.autoSync, lastSyncedAt: new Date().toISOString() };
           ensureAccountCredentials();
@@ -1455,14 +1479,7 @@ async function syncPullFromGoogleSheets(showModal = false) {
       return { ok: false, needOrgKey: true, error: json.error };
     }
     if (json && json.needLogin) {
-      clearActiveTabSession();
-      setSessionToken('');
-      updateSyncIndicator(false, 'กรุณาเข้าสู่ระบบใหม่');
-      if (showModal) {
-        document.getElementById('appShell')?.classList.add('hidden');
-        document.getElementById('loginScreen')?.classList.remove('hidden');
-        showToast(json.error || 'เซสชันหมดอายุหรือถูกยกเลิกสิทธิ์ กรุณาเข้าสู่ระบบใหม่', 'warning');
-      }
+      forceRelogin(json.error);
       return { ok: false, needLogin: true, error: json.error };
     }
     throw new Error(json?.error || 'ไม่สามารถอ่านข้อมูลจาก Google Sheets ได้');
@@ -1550,6 +1567,17 @@ async function syncPushToGoogleSheets(showModal = false, options = {}) {
         showToast('อัปโหลดรูปสินค้าขึ้น Google Drive และฝังลิงก์ลง Google Sheets เรียบร้อยแล้ว ✓', 'success');
       }
       return { ok: true, json };
+    }
+    if (json && json.needLogin) {
+      forceRelogin(json.error);
+      return { ok: false, needLogin: true, error: json.error };
+    }
+    if (json && json.emptyOverwriteBlocked) {
+      // Apps Script ปฏิเสธการเขียนข้อมูลว่างทับ Sheet -> ดึงข้อมูลจริงจาก Sheet กลับมาแทน
+      updateSyncIndicator(false, 'ข้อมูลในเครื่องไม่ครบ — กำลังดึงจาก Sheet');
+      showToast('ข้อมูลในเครื่องยังไม่ครบ ระบบไม่บันทึกทับ Google Sheets และกำลังดึงข้อมูลล่าสุดกลับมาให้', 'warning');
+      setTimeout(() => syncPullFromGoogleSheets(true), 0);
+      return { ok: false, blocked: true, error: json.error };
     }
     throw new Error(json?.error || 'Google Apps Script ตอบกลับผิดพลาด');
   } catch (err) {
@@ -2696,7 +2724,11 @@ function savePageGuide(page) {
   if (!ta) return;
   const val = String(ta.value || '').replace(/\r/g, '').slice(0, PAGE_GUIDE_MAX_LEN);
   if (!db.company) db.company = {};
-  db.company[pageGuideKey(page)] = val.trim() ? val : PAGE_GUIDE_EMPTY;
+  if (val.trim() && val === DEFAULT_PAGE_GUIDES[page]) {
+    delete db.company[pageGuideKey(page)]; // ไม่ได้แก้จากข้อความตั้งต้น -> ไม่ต้องเก็บซ้ำ
+  } else {
+    db.company[pageGuideKey(page)] = val.trim() ? val : PAGE_GUIDE_EMPTY;
+  }
   pageGuideEditing = null;
   saveDatabase();
   renderPageGuide();
@@ -6365,8 +6397,9 @@ function checkOnlineCustomerMode() {
 function exitOnlineCustomerView() {
   window.history.replaceState({}, '', window.location.pathname);
   document.getElementById('customerOnlineView').classList.add('hidden');
-  const savedSessionUser = sessionStorage.getItem(SESSION_USER_KEY);
-  const rememberedAcc = tryAutoLoginRememberedDevice();
+  const needsServerLogin = Boolean(getGoogleSheetConfig().url) && !getSessionToken();
+  const savedSessionUser = needsServerLogin ? null : sessionStorage.getItem(SESSION_USER_KEY);
+  const rememberedAcc = needsServerLogin ? null : tryAutoLoginRememberedDevice();
   const activeAcc =
     (savedSessionUser && db.accounts.find((a) => a.id === savedSessionUser)) || rememberedAcc;
 
@@ -6802,9 +6835,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   await loadDatabase();
   if (checkOnlineCustomerMode()) return;
 
-  const savedSessionUser = sessionStorage.getItem(SESSION_USER_KEY) || localStorage.getItem(ACTIVE_TAB_SESSION_KEY);
+  // เชื่อม Google Sheets อยู่แต่ไม่มี Session Token ที่ใช้ได้ -> ต้องเข้าสู่ระบบกับเซิร์ฟเวอร์ใหม่ (ห้ามเข้าแบบออฟไลน์ด้วยข้อมูลเก่า)
+  const needsServerLogin = Boolean(getGoogleSheetConfig().url) && !getSessionToken();
+  const savedSessionUser = needsServerLogin
+    ? null
+    : sessionStorage.getItem(SESSION_USER_KEY) || localStorage.getItem(ACTIVE_TAB_SESSION_KEY);
   const sessionAcc = savedSessionUser ? db.accounts.find((a) => a.id === savedSessionUser) : null;
-  const rememberedAcc = !sessionAcc ? tryAutoLoginRememberedDevice() : null;
+  const rememberedAcc = !sessionAcc && !needsServerLogin ? tryAutoLoginRememberedDevice() : null;
   const activeAcc = sessionAcc || rememberedAcc;
 
   if (activeAcc) {
