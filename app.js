@@ -2218,7 +2218,12 @@ async function handleLoginSubmit(event) {
         const json = await res.json();
         if (json && json.ok && json.data && json.accountId) {
           serverLoginHandled = true;
-          if (orgKeyInputVal) setGoogleSheetConfig({ orgKey: orgKeyInputVal });
+          if (json.orgKey) {
+            // เจ้าของกิจการเข้าได้โดยไม่ต้องกรอก Org Key -> เซิร์ฟเวอร์ส่ง Org Key มาให้เครื่องนี้จำไว้ใช้ซิงก์
+            setGoogleSheetConfig({ orgKey: json.orgKey });
+          } else if (orgKeyInputVal) {
+            setGoogleSheetConfig({ orgKey: orgKeyInputVal });
+          }
           if (json.sessionToken) setSessionToken(json.sessionToken);
           db = json.data;
           db.googleSheet = { url: cfg.url, autoSync: cfg.autoSync, lastSyncedAt: new Date().toISOString() };
@@ -2231,7 +2236,11 @@ async function handleLoginSubmit(event) {
         } else if (json && json.needOrgKey) {
           serverLoginHandled = true;
           revealLoginOrgKeyField();
-          showLoginError('ระบบเปิดล็อกเฉพาะคนในองค์กร กรุณากรอก "รหัสเชื่อมต่อองค์กร" หรือเปิดจากลิงก์เชิญในกลุ่มไลน์อู่');
+          showLoginError(
+            json.invalidCredentials
+              ? 'ชื่อผู้ใช้/รหัสผ่านไม่ถูกต้อง หรือบัญชีนี้ต้องใช้ "รหัสเชื่อมต่อองค์กร" (เจ้าของกิจการเข้าได้ด้วยรหัสผ่านอย่างเดียว / พนักงานเปิดจากลิงก์เชิญในกลุ่มไลน์อู่)'
+              : 'ระบบเปิดล็อกเฉพาะคนในองค์กร กรุณากรอก "รหัสเชื่อมต่อองค์กร" หรือเปิดจากลิงก์เชิญในกลุ่มไลน์อู่'
+          );
           return;
         } else if (json && json.invalidCredentials) {
           serverLoginHandled = true;
