@@ -240,13 +240,13 @@ function renderDocStatusControl(doc) {
   if (lockedForCurrentUser) {
     const stockBadge =
       doc.stockApplied && (doc.type === 'BL' || doc.type === 'RE' || doc.type === 'CS')
-        ? `<div class="text-[10px] text-emerald-700 mt-0.5">📦 ตัดสต็อกแล้ว${doc.stockInheritedFrom ? ` (ตาม ${doc.stockInheritedFrom})` : ''}</div>`
+        ? `<div class="text-[10px] text-emerald-700 mt-0.5">📦 ตัดสต็อกแล้ว${doc.stockInheritedFrom ? ` (ตาม ${esc(doc.stockInheritedFrom)})` : ''}</div>`
         : doc.stockApplied && doc.type === 'RI'
         ? `<div class="text-[10px] text-emerald-700 mt-0.5">📦 รับเข้าสต็อกแล้ว</div>`
         : '';
     return `<div class="inline-flex flex-col items-center">
-      <span class="badge badge-${color}" title="เอกสารถูกล็อกแล้ว เฉพาะ BOSS เท่านั้นที่เปลี่ยนสถานะได้">
-        <i class="fa-solid fa-lock"></i> ${currentStatus}
+      <span class="badge badge-${esc(color)}" title="เอกสารถูกล็อกแล้ว เฉพาะ BOSS เท่านั้นที่เปลี่ยนสถานะได้">
+        <i class="fa-solid fa-lock"></i> ${esc(currentStatus)}
       </span>
       ${stockBadge}
     </div>`;
@@ -284,7 +284,7 @@ function renderDocStatusControl(doc) {
   const stockSubNote =
     doc.type === 'BL' || doc.type === 'RE' || doc.type === 'CS'
       ? doc.stockApplied
-        ? `<div class="text-[10px] text-emerald-700 font-medium mt-0.5">📦 ตัดสต็อกแล้ว${doc.stockInheritedFrom ? ` (ตาม ${doc.stockInheritedFrom})` : ''}</div>`
+        ? `<div class="text-[10px] text-emerald-700 font-medium mt-0.5">📦 ตัดสต็อกแล้ว${doc.stockInheritedFrom ? ` (ตาม ${esc(doc.stockInheritedFrom)})` : ''}</div>`
         : `<div class="text-[10px] text-amber-600 font-medium mt-0.5">⏳ ยังไม่ตัดสต็อก</div>`
       : doc.type === 'RI'
       ? doc.stockApplied
@@ -296,14 +296,14 @@ function renderDocStatusControl(doc) {
     <div class="inline-flex flex-col items-center" onclick="event.stopPropagation()">
       <div class="inline-flex items-center gap-1">
         ${doc.locked ? `<i class="fa-solid fa-lock text-[11px] text-slate-400" title="เอกสารถูกล็อกสำหรับแอดมิน (BOSS ปรับสถานะได้)"></i>` : ''}
-        <select onchange="handleDocStatusDropdownChange('${doc.id}', this.value)"
+        <select onchange="handleDocStatusDropdownChange(${jsq(doc.id)}, this.value)"
                 title="คลิกเพื่อปรับสถานะ รับ/ชำระเงิน หรือจัดการสต็อกในช่องเดียว"
-                class="status-select status-select-${color}">
+                class="status-select status-select-${esc(color)}">
           <optgroup label="ปรับสถานะเอกสาร / รับ-ชำระเงิน" style="background:#fff;color:#475569;">
             ${allOpts
               .map(
                 (o) =>
-                  `<option value="${o.value}" ${o.value === currentStatus ? 'selected' : ''} style="background:#fff;color:#0f172a;">${o.value}</option>`
+                  `<option value="${esc(o.value)}" ${esc(o.value === currentStatus ? 'selected' : '')} style="background:#fff;color:#0f172a;">${esc(o.value)}</option>`
               )
               .join('')}
           </optgroup>
@@ -311,7 +311,7 @@ function renderDocStatusControl(doc) {
             quickActions.length > 0
               ? `<optgroup label="การทำงานด่วน (ออกบิล / สต็อก)" style="background:#f8fafc;color:#0369a1;">
                   ${quickActions
-                    .map((a) => `<option value="${a.value}" style="background:#f0f9ff;color:#0369a1;font-weight:600;">${a.label}</option>`)
+                    .map((a) => `<option value="${esc(a.value)}" style="background:#f0f9ff;color:#0369a1;font-weight:600;">${esc(a.label)}</option>`)
                     .join('')}
                  </optgroup>`
               : ''
@@ -389,24 +389,24 @@ function renderProductStatusControl(p) {
   const { statusText, color, typeLabel } = getProductStatusMeta(p);
   const currentVal = `STATUS:${statusText}`;
   const checkedInfo = p.lastStockCheckedAt
-    ? `<div class="text-[10px] text-slate-400 mt-0.5">นับล่าสุด: ${fmtDateThai(p.lastStockCheckedAt)} (${p.lastStockCheckedBy || '-'})</div>`
-    : `<div class="text-[10px] text-sky-700 font-medium mt-0.5">ระบบ: ${typeLabel}</div>`;
+    ? `<div class="text-[10px] text-slate-400 mt-0.5">นับล่าสุด: ${esc(fmtDateThai(p.lastStockCheckedAt))} (${esc(p.lastStockCheckedBy || '-')})</div>`
+    : `<div class="text-[10px] text-sky-700 font-medium mt-0.5">ระบบ: ${esc(typeLabel)}</div>`;
 
   return `
     <div class="inline-flex flex-col items-center" onclick="event.stopPropagation()">
-      <select onchange="handleProductStatusChange('${p.id}', this.value)"
+      <select onchange="handleProductStatusChange(${jsq(p.id)}, this.value)"
               title="คลิกเพื่อปรับสถานะสินค้า ระบบการนับสต็อก หรือปรับยอดตรวจนับในช่องเดียว"
-              class="status-select status-select-${color}">
+              class="status-select status-select-${esc(color)}">
         <optgroup label="สถานะสินค้า / การตรวจนับสต็อก" style="background:#fff;color:#475569;">
           ${PRODUCT_STATUS_OPTIONS.map(
             (o) =>
-              `<option value="STATUS:${o.value}" ${`STATUS:${o.value}` === currentVal ? 'selected' : ''} style="background:#fff;color:#0f172a;">${o.value}</option>`
+              `<option value="STATUS:${esc(o.value)}" ${`STATUS:${esc(o.value)}` === currentVal ? 'selected' : ''} style="background:#fff;color:#0f172a;">${esc(o.value)}</option>`
           ).join('')}
         </optgroup>
-        <optgroup label="เปลี่ยนระบบการนับสต็อก (${typeLabel})" style="background:#f8fafc;color:#0369a1;">
-          <option value="TYPE:STOCK" style="background:#f0f9ff;color:#0369a1;">${p.type === 'STOCK' ? '✓ ' : ''}📦 สินค้านับสต็อก (ตัด/รับอัตโนมัติ)</option>
-          <option value="TYPE:NON_STOCK" style="background:#f0f9ff;color:#0369a1;">${p.type === 'NON_STOCK' ? '✓ ' : ''}📂 สินค้าไม่นับสต็อก</option>
-          <option value="TYPE:SERVICE" style="background:#f0f9ff;color:#0369a1;">${p.type === 'SERVICE' ? '✓ ' : ''}🔧 บริการ / ค่าแรง</option>
+        <optgroup label="เปลี่ยนระบบการนับสต็อก (${esc(typeLabel)})" style="background:#f8fafc;color:#0369a1;">
+          <option value="TYPE:STOCK" style="background:#f0f9ff;color:#0369a1;">${esc(p.type === 'STOCK' ? '✓ ' : '')}📦 สินค้านับสต็อก (ตัด/รับอัตโนมัติ)</option>
+          <option value="TYPE:NON_STOCK" style="background:#f0f9ff;color:#0369a1;">${esc(p.type === 'NON_STOCK' ? '✓ ' : '')}📂 สินค้าไม่นับสต็อก</option>
+          <option value="TYPE:SERVICE" style="background:#f0f9ff;color:#0369a1;">${esc(p.type === 'SERVICE' ? '✓ ' : '')}🔧 บริการ / ค่าแรง</option>
         </optgroup>
         ${
           p.type === 'STOCK'
@@ -1517,6 +1517,11 @@ async function syncPushToGoogleSheets(showModal = false, options = {}) {
     );
   }
   try {
+    // จำรหัสผ่านที่ส่งออกไปรอบนี้ไว้ เพื่อลบออกจากเครื่องหลังบันทึกสำเร็จ
+    const sentPasswordMap = {};
+    (db.accounts || []).forEach((a) => {
+      sentPasswordMap[a.id] = a.password == null ? '' : String(a.password);
+    });
     // ใช้ text/plain เพื่อเลี่ยง CORS Preflight บน Google Apps Script Web App
     const res = await fetch(cfg.url, {
       method: 'POST',
@@ -1525,6 +1530,7 @@ async function syncPushToGoogleSheets(showModal = false, options = {}) {
     });
     const json = await res.json();
     if (json && json.ok) {
+      scrubSentPasswords(sentPasswordMap);
       const upgradedImgs = applyUploadedDriveImages(json.uploadedImages);
       db.googleSheet = { ...cfg, lastSyncedAt: new Date().toISOString() };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -1869,6 +1875,31 @@ function thaiBahtText(amount) {
   return `(${result})`;
 }
 
+// ---------- ป้องกัน XSS: แปลงอักขระพิเศษก่อนแทรกข้อมูลที่ผู้ใช้พิมพ์ลงใน HTML ----------
+// esc(): ใช้กับข้อความ/ค่าใน attribute ทั่วไป  |  jsq(): ใช้กับค่าที่อยู่ในสตริง JS ของ onclick="..."
+const HTML_ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' };
+function esc(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/[&<>"'`]/g, (ch) => HTML_ESCAPE_MAP[ch]);
+}
+function jsq(value) {
+  const s = value === null || value === undefined ? '' : String(value);
+  return esc(JSON.stringify(s).replace(/</g, '\\u003c').replace(/>/g, '\\u003e'));
+}
+
+const MIN_PASSWORD_LENGTH = 6;
+
+// ลบรหัสผ่านตัวจริงออกจากหน่วยความจำ/เครื่อง หลังส่งขึ้น Google Sheets สำเร็จแล้ว (Sheet เก็บเป็น Hash)
+function scrubSentPasswords(sentPasswordMap) {
+  if (!db || !Array.isArray(db.accounts) || !sentPasswordMap) return;
+  db.accounts.forEach((acc) => {
+    const sent = sentPasswordMap[acc.id];
+    if (sent !== undefined && sent !== '***' && sent !== '' && acc.password === sent) {
+      acc.password = '***';
+    }
+  });
+}
+
 function showToast(message, type = 'info') {
   const container = document.getElementById('toastContainer');
   if (!container) return;
@@ -1882,7 +1913,7 @@ function showToast(message, type = 'info') {
       ? 'bg-rose-600'
       : 'bg-sky-700';
   el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transition-all`;
-  el.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
+  el.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${esc(message)}</span>`;
   container.appendChild(el);
   setTimeout(() => {
     el.remove();
@@ -2178,6 +2209,10 @@ async function handleLoginSubmit(event) {
           serverLoginHandled = true;
           showLoginError('ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง');
           return;
+        } else if (json && json.rateLimited) {
+          serverLoginHandled = true;
+          showLoginError(json.error || 'ใส่รหัสผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่');
+          return;
         }
       } catch (_) {
         // ออฟไลน์หรือ Apps Script รุ่นเก่าที่ยังไม่มี action=login -> ตกไปใช้บัญชีที่ซิงก์ไว้ในเครื่องด้านล่าง
@@ -2440,6 +2475,241 @@ function renderCurrentPage() {
     subEl.textContent = 'ปรับแต่งหัวบิล เพิ่ม-ลบผู้ใช้งาน กำหนดตำแหน่งการเข้าถึง และจัดการการจดจำเครื่อง';
     renderSettingsPage(main);
   }
+  renderPageGuide();
+}
+
+// ============================================================================
+// คำอธิบาย / วิธีใช้งานประจำแต่ละหน้า
+// - ทุกตำแหน่งอ่านได้ แต่แก้ไขได้เฉพาะเจ้าของกิจการ (OWNER)
+// - เก็บใน db.company['guide_<หน้า>'] และซิงก์ลงแท็บ 13_ตั้งค่าอู่ ใน Google Sheets
+//   (Apps Script บังคับซ้ำที่ฝั่งเซิร์ฟเวอร์: พนักงานส่งข้อความคำอธิบายมาแก้ไม่ได้)
+// ============================================================================
+const PAGE_GUIDE_MAX_LEN = 5000;
+const PAGE_GUIDE_EMPTY = '__NONE__'; // เจ้าของตั้งใจลบคำอธิบายหน้านี้ (ไม่ใช้ข้อความตั้งต้น)
+const PAGE_GUIDE_COLLAPSE_KEY = 'LP_PAGE_GUIDE_COLLAPSED';
+let pageGuideEditing = null;
+
+const DEFAULT_PAGE_GUIDES = {
+  profit: [
+    '• ดูกำไรสุทธิรายวัน/รายเดือน = รายรับ (ใบเสร็จ RE + ขายสด CS) − ต้นทุน ก + ข + ค1 + ค2',
+    '• ก. ทุนอะไหล่สต็อก  ข. ทุนซื้อสดหน้าร้าน  ค1. งานนอก/โรงกลึง/ค่าแรงรายคัน  ค2. รายจ่ายส่วนกลางอู่',
+    '• ตัวเลขคำนวณจากเอกสารที่ไม่ถูกยกเลิกเท่านั้น — ถ้ายอดดูแปลก ให้เช็คราคาทุนในรายการบิลก่อน',
+    '• หน้านี้เห็นเฉพาะเจ้าของกิจการ',
+  ].join('\n'),
+  'daily-cash': [
+    '• ใช้ตอนปิดยอดสิ้นวัน: สรุปเงินที่รับจากใบเสร็จและขายสด แยกตามผู้ทำรายการ',
+    '• นับเงินสดในลิ้นชักให้ตรงกับยอด "เงินสด" และเช็คยอดโอน/QR กับแอปธนาคาร',
+    '• ถ้ายอดไม่ตรง ให้เปิดบิลที่สถานะ "รอตรวจสอบยอด" มาตรวจก่อน',
+  ].join('\n'),
+  CS: [
+    '• บิลขายสด = ลูกค้าจ่ายเงินทันทีหน้าร้าน (ไม่ต้องออกใบเสนอราคา/ใบวางบิล)',
+    '• เลือกลูกค้าจากทะเบียนเพื่อดึงชื่อ เบอร์ และรถได้ทันที • ใส่อะไหล่จากสต็อกเพื่อให้ระบบตัดสต็อกอัตโนมัติ',
+    '• เลือกช่องทางชำระ (เงินสด/โอน/QR) ให้ถูก เพราะใช้สรุปยอดสิ้นวัน',
+    '• บันทึกแล้วบิลจะถูกล็อก — แก้ไขภายหลังต้องให้เจ้าของกิจการปลดล็อก',
+  ].join('\n'),
+  QT: [
+    '• ใบเสนอราคา = ราคาประเมินก่อนลงมือซ่อม ยังไม่ตัดสต็อกและยังไม่นับเป็นรายรับ',
+    '• ลูกค้าอนุมัติแล้ว ให้ปรับสถานะเป็น "อนุมัติแล้ว" แล้วกดส่งต่อเป็นใบวางบิล (BL) หรือใบเสร็จ (RE)',
+    '• ระบุทะเบียนรถ/ชื่องานทุกครั้ง เพื่อค้นประวัติการซ่อมย้อนหลังได้',
+  ].join('\n'),
+  BL: [
+    '• ใบวางบิล = เรียกเก็บเงินลูกค้าเครดิต/บริษัท ใส่จำนวนวันเครดิตเพื่อให้ระบบคำนวณวันครบกำหนด',
+    '• ได้รับเงินแล้ว ให้กดออกใบเสร็จ (RE) ต่อจากใบวางบิล ระบบจะซิงก์สถานะให้เอง',
+    '• ติดตามบิลค้างชำระจากสถานะ "รอรับชำระ"',
+  ].join('\n'),
+  RE: [
+    '• ใบเสร็จรับเงิน = ยืนยันว่ารับเงินแล้ว นับเป็นรายรับในรายงานกำไร',
+    '• ถ้าออกต่อจากใบเสนอราคา/ใบวางบิล ระบบจะดึงรายการมาให้และซิงก์สถานะเอกสารต้นทาง',
+    '• เลือกช่องทางรับเงินให้ถูก • บันทึกแล้วเอกสารจะถูกล็อก',
+  ].join('\n'),
+  PO: [
+    '• ใบสั่งซื้อ = สั่งอะไหล่จากร้านอะไหล่/ผู้จำหน่าย ยังไม่เพิ่มสต็อก',
+    '• ของมาถึงแล้ว ให้กดส่งต่อเป็นใบรับสินค้า (RI) เพื่อรับเข้าสต็อก',
+  ].join('\n'),
+  RI: [
+    '• ใบรับสินค้า = ตรวจรับของเข้าคลัง ระบบจะบวกสต็อกและอัปเดตราคาทุนให้อัตโนมัติ',
+    '• ตรวจจำนวนและราคาทุนให้ตรงใบส่งของจริงก่อนกดรับเข้าสต็อก',
+  ].join('\n'),
+  EXP: [
+    '• บันทึกค่าใช้จ่ายงานนอก/โรงกลึง/ค่าแรงช่างที่ผูกกับรถแต่ละคัน (ต้นทุน ค1)',
+    '• ใส่ทะเบียนรถให้ตรงกับบิลขาย เพื่อให้กำไรรายคันถูกต้อง',
+  ].join('\n'),
+  PAY: [
+    '• ใบเตรียมจ่าย/ใบสำคัญจ่าย = รายจ่ายส่วนกลางอู่ เช่น ค่าไฟ ค่าน้ำ เงินเดือน ค่าเช่า (ต้นทุน ค2)',
+    '• แนบหลักฐาน/เลขอ้างอิงการโอนในช่องอ้างอิงทุกครั้ง',
+  ].join('\n'),
+  inventory: [
+    '• รายการอะไหล่/สินค้า/บริการทั้งหมด พร้อมราคาทุน ราคาขาย และยอดคงเหลือ',
+    '• สต็อกถูกตัด/รับอัตโนมัติจากบิล — ใช้ "ตรวจนับ" เมื่อนับของจริงแล้วยอดไม่ตรง',
+    '• ตั้ง "จุดเตือนขั้นต่ำ" เพื่อให้ระบบเตือนเมื่อของใกล้หมด • ดูการเคลื่อนไหวย้อนหลังได้ที่แท็บประวัติ',
+  ].join('\n'),
+  contacts: [
+    '• ทะเบียนลูกค้า บริษัท ร้านอะไหล่ และโรงกลึง พร้อมรถของลูกค้าแต่ละราย',
+    '• บันทึกครั้งเดียว แล้วดึงมาใส่บิลได้ทันทีโดยไม่ต้องพิมพ์ใหม่ • ใส่เลขผู้เสียภาษีสำหรับลูกค้านิติบุคคล',
+  ].join('\n'),
+  vehicles: [
+    '• ค้นด้วยทะเบียนรถหรือชื่องาน เพื่อดูประวัติการเสนอราคา วางบิล ใบเสร็จ และงานนอกของคันนั้น',
+    '• ใช้เช็คว่ารถเคยเปลี่ยนอะไหล่อะไรไปเมื่อไหร่ ก่อนเสนอราคาใหม่หรือเคลมรับประกัน',
+  ].join('\n'),
+  settings: [
+    '• แก้ข้อมูลหัวบิล ที่อยู่ เลขผู้เสียภาษี และหมายเหตุมาตรฐานท้ายเอกสาร',
+    '• เพิ่ม/ลบผู้ใช้งานและกำหนดตำแหน่งได้เฉพาะเจ้าของกิจการ • พนักงานเปลี่ยนรหัสผ่านของตัวเองได้ที่นี่',
+  ].join('\n'),
+};
+
+function pageGuideKey(page) {
+  return `guide_${page}`;
+}
+
+function getCustomPageGuide(page) {
+  const v = db && db.company ? db.company[pageGuideKey(page)] : undefined;
+  return v === undefined || v === null || String(v) === '' ? null : String(v);
+}
+
+function getPageGuideText(page) {
+  const custom = getCustomPageGuide(page);
+  if (custom === PAGE_GUIDE_EMPTY) return '';
+  return custom !== null ? custom : DEFAULT_PAGE_GUIDES[page] || '';
+}
+
+function readPageGuideCollapsed() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PAGE_GUIDE_COLLAPSE_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function togglePageGuide(page) {
+  const map = readPageGuideCollapsed();
+  map[page] = !map[page];
+  try {
+    localStorage.setItem(PAGE_GUIDE_COLLAPSE_KEY, JSON.stringify(map));
+  } catch (_) {}
+  renderPageGuide();
+}
+
+function renderPageGuide() {
+  const host = document.getElementById('pageGuideHost');
+  if (!host) return;
+  const page = currentPage;
+  const boss = isBoss();
+  if (!page || !canAccessPage(page)) {
+    host.innerHTML = '';
+    return;
+  }
+  if (pageGuideEditing && pageGuideEditing !== page) pageGuideEditing = null; // เปลี่ยนหน้า = ปิดโหมดแก้ไข
+  const text = getPageGuideText(page);
+  const custom = getCustomPageGuide(page);
+
+  if (pageGuideEditing === page && boss) {
+    // ถ้ากำลังพิมพ์อยู่แล้วหน้าจอถูกรีเฟรช (เช่น ซิงก์อัตโนมัติ) ให้คงข้อความที่พิมพ์ค้างไว้
+    const prevTa = document.getElementById('pageGuideTextarea');
+    const draft = prevTa ? prevTa.value : text;
+    const hadFocus = Boolean(prevTa && document.activeElement === prevTa);
+    host.innerHTML = `
+      <section class="bg-white border-2 border-sky-300 rounded-2xl shadow-sm p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h3 class="font-semibold text-sky-800 text-sm md:text-base"><i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขรายละเอียด & วิธีใช้งานหน้านี้</h3>
+          <span class="text-[11px] text-slate-400"><span id="pageGuideCount">${draft.length}</span>/${PAGE_GUIDE_MAX_LEN}</span>
+        </div>
+        <textarea id="pageGuideTextarea" rows="8" maxlength="${PAGE_GUIDE_MAX_LEN}"
+          oninput="document.getElementById('pageGuideCount').textContent = this.value.length"
+          class="w-full border border-slate-300 rounded-xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-400"
+          placeholder="พิมพ์ขั้นตอน ข้อควรระวัง หรือกฎของอู่สำหรับหน้านี้ (ขึ้นบรรทัดใหม่ได้)">${esc(draft)}</textarea>
+        <p class="text-[11px] text-slate-500 mt-1">พนักงานทุกตำแหน่งที่เข้าหน้านี้จะเห็นข้อความนี้ • ปล่อยว่างแล้วบันทึก = ซ่อนกล่องนี้จากพนักงาน</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button onclick="savePageGuide(${jsq(page)})" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold"><i class="fa-solid fa-floppy-disk"></i> บันทึก</button>
+          <button onclick="cancelPageGuideEdit()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">ยกเลิก</button>
+          ${
+            custom !== null && DEFAULT_PAGE_GUIDES[page]
+              ? `<button onclick="resetPageGuide(${jsq(page)})" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-600 text-sm"><i class="fa-solid fa-rotate-left"></i> ใช้ข้อความตั้งต้นของระบบ</button>`
+              : ''
+          }
+        </div>
+      </section>`;
+    const ta = document.getElementById('pageGuideTextarea');
+    if (ta && (!prevTa || hadFocus)) ta.focus();
+    return;
+  }
+
+  if (!text && !boss) {
+    host.innerHTML = '';
+    return;
+  }
+
+  const collapsed = Boolean(readPageGuideCollapsed()[page]);
+  host.innerHTML = `
+    <section class="bg-sky-50 border border-sky-200 rounded-2xl shadow-sm">
+      <div class="flex items-center justify-between gap-2 px-4 py-2.5">
+        <button onclick="togglePageGuide(${jsq(page)})" class="flex items-center gap-2 text-left text-sky-800 font-semibold text-sm flex-1 min-w-0" aria-expanded="${collapsed ? 'false' : 'true'}">
+          <i class="fa-solid fa-book-open"></i>
+          <span class="truncate">รายละเอียด & วิธีใช้งานหน้านี้</span>
+          <i class="fa-solid fa-chevron-${collapsed ? 'down' : 'up'} text-[11px] text-sky-500"></i>
+        </button>
+        ${
+          boss
+            ? `<button onclick="startPageGuideEdit(${jsq(page)})" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-sky-700 text-xs font-semibold"><i class="fa-solid fa-pen"></i> แก้ไข</button>`
+            : ''
+        }
+      </div>
+      ${
+        collapsed
+          ? ''
+          : `<div class="px-4 pb-3 -mt-1">
+              ${
+                text
+                  ? `<div class="whitespace-pre-wrap break-words text-sm text-slate-700 leading-relaxed">${esc(text)}</div>`
+                  : `<div class="text-sm text-slate-400 italic">ยังไม่มีรายละเอียดสำหรับหน้านี้ (พนักงานจะไม่เห็นกล่องนี้) — กด "แก้ไข" เพื่อเพิ่ม</div>`
+              }
+              ${
+                boss
+                  ? `<div class="text-[11px] text-slate-400 mt-2">👑 แก้ไขได้เฉพาะเจ้าของกิจการ • ${custom === null ? 'ข้อความตั้งต้นของระบบ' : 'ข้อความที่เจ้าของกิจการเขียนเอง'}</div>`
+                  : ''
+              }
+            </div>`
+      }
+    </section>`;
+}
+
+function startPageGuideEdit(page) {
+  if (!isBoss()) {
+    showToast('เฉพาะเจ้าของกิจการเท่านั้นที่แก้ไขรายละเอียดหน้านี้ได้', 'warning');
+    return;
+  }
+  pageGuideEditing = page;
+  renderPageGuide();
+}
+
+function cancelPageGuideEdit() {
+  pageGuideEditing = null;
+  renderPageGuide();
+}
+
+function savePageGuide(page) {
+  if (!isBoss()) {
+    showToast('เฉพาะเจ้าของกิจการเท่านั้นที่แก้ไขรายละเอียดหน้านี้ได้', 'warning');
+    return;
+  }
+  const ta = document.getElementById('pageGuideTextarea');
+  if (!ta) return;
+  const val = String(ta.value || '').replace(/\r/g, '').slice(0, PAGE_GUIDE_MAX_LEN);
+  if (!db.company) db.company = {};
+  db.company[pageGuideKey(page)] = val.trim() ? val : PAGE_GUIDE_EMPTY;
+  pageGuideEditing = null;
+  saveDatabase();
+  renderPageGuide();
+  showToast(val.trim() ? 'บันทึกรายละเอียดหน้านี้แล้ว (พนักงานทุกคนจะเห็นหลังซิงก์)' : 'ซ่อนกล่องรายละเอียดหน้านี้จากพนักงานแล้ว', 'success');
+}
+
+function resetPageGuide(page) {
+  if (!isBoss()) return;
+  if (db.company) delete db.company[pageGuideKey(page)];
+  pageGuideEditing = null;
+  saveDatabase();
+  renderPageGuide();
+  showToast('กลับไปใช้ข้อความตั้งต้นของระบบแล้ว', 'info');
 }
 
 // ============================================================================
@@ -2558,9 +2828,9 @@ function renderProfitReportPage(container) {
           <span class="text-sm font-semibold text-slate-700">เลือกช่วงวันที่ดูรายงานกำไร:</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input type="date" value="${profitFilterStartDate}" onchange="profitFilterStartDate=this.value; renderCurrentPage();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
+          <input type="date" value="${esc(profitFilterStartDate)}" onchange="profitFilterStartDate=this.value; renderCurrentPage();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
           <span class="text-slate-400">ถึง</span>
-          <input type="date" value="${profitFilterEndDate}" onchange="profitFilterEndDate=this.value; renderCurrentPage();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
+          <input type="date" value="${esc(profitFilterEndDate)}" onchange="profitFilterEndDate=this.value; renderCurrentPage();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
           <button onclick="setQuickProfitDate('TODAY')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">วันนี้</button>
           <button onclick="setQuickProfitDate('OCT2026')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-xs font-semibold text-sky-700 border border-sky-200">ต.ค. 2026 (ข้อมูลตัวอย่าง)</button>
           <button onclick="setQuickProfitDate('ALL')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">ทั้งหมด</button>
@@ -2571,38 +2841,38 @@ function renderProfitReportPage(container) {
       <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">รายรับรวม (RE + ขายสด CS)</div>
-          <div class="text-xl font-extrabold text-sky-700 mt-1">฿${fmtMoney(totalRevenue)}</div>
-          <div class="text-[11px] text-slate-400 mt-1">ใบเสร็จ ${reCount} ใบ • ขายสด ${csCount} ใบ</div>
+          <div class="text-xl font-extrabold text-sky-700 mt-1">฿${esc(fmtMoney(totalRevenue))}</div>
+          <div class="text-[11px] text-slate-400 mt-1">ใบเสร็จ ${esc(reCount)} ใบ • ขายสด ${esc(csCount)} ใบ</div>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">หัก ก. ทุนอะไหล่สต็อก</div>
-          <div class="text-lg font-bold text-slate-800 mt-1">-฿${fmtMoney(sumCostA)}</div>
+          <div class="text-lg font-bold text-slate-800 mt-1">-฿${esc(fmtMoney(sumCostA))}</div>
           <div class="text-[11px] text-slate-400 mt-1">ตัดจากคลังสินค้าอัตโนมัติ</div>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">หัก ข. ทุนอะไหล่ซื้อสด</div>
-          <div class="text-lg font-bold text-indigo-700 mt-1">-฿${fmtMoney(sumCostB)}</div>
+          <div class="text-lg font-bold text-indigo-700 mt-1">-฿${esc(fmtMoney(sumCostB))}</div>
           <div class="text-[11px] text-slate-400 mt-1">อะไหล่สั่งเฉพาะกิจนอกสต็อก</div>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">หัก ค1. งานนอก/โรงกลึง</div>
-          <div class="text-lg font-bold text-amber-700 mt-1">-฿${fmtMoney(totalCostC1)}</div>
+          <div class="text-lg font-bold text-amber-700 mt-1">-฿${esc(fmtMoney(totalCostC1))}</div>
           <div class="text-[11px] text-slate-400 mt-1">ต้นทุนผูกตามคันรถ</div>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">หัก ค2. รายจ่ายส่วนกลางอู่</div>
-          <div class="text-lg font-bold text-rose-700 mt-1">-฿${fmtMoney(totalCostC2)}</div>
-          <div class="text-[11px] text-slate-400 mt-1">จากใบสำคัญจ่าย (${payDocs.length} ใบ)</div>
+          <div class="text-lg font-bold text-rose-700 mt-1">-฿${esc(fmtMoney(totalCostC2))}</div>
+          <div class="text-[11px] text-slate-400 mt-1">จากใบสำคัญจ่าย (${esc(payDocs.length)} ใบ)</div>
         </div>
 
         <div class="bg-gradient-to-br from-sky-700 to-sky-900 text-white p-4 rounded-2xl shadow-md">
           <div class="text-xs font-semibold text-sky-200">กำไรสุทธิ (Net Profit)</div>
-          <div class="text-xl font-extrabold mt-1">฿${fmtMoney(netProfit)}</div>
-          <div class="text-[11px] text-sky-200 mt-1">คิดเป็นกำไร ${profitMarginPct}%</div>
+          <div class="text-xl font-extrabold mt-1">฿${esc(fmtMoney(netProfit))}</div>
+          <div class="text-[11px] text-sky-200 mt-1">คิดเป็นกำไร ${esc(profitMarginPct)}%</div>
         </div>
       </div>
 
@@ -2651,32 +2921,32 @@ function renderProfitReportPage(container) {
                             ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold mr-1">ขายสด</span>`
                             : `<span class="inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold mr-1">ใบเสร็จ</span>`;
                         return `
-                          <tr class="${cancelled ? 'opacity-60 bg-rose-50/30' : ''}">
+                          <tr class="${esc(cancelled ? 'opacity-60 bg-rose-50/30' : '')}">
                             <td>
-                              <div class="font-bold text-sky-700 cursor-pointer hover:underline ${cancelled ? 'line-through' : ''}" onclick="openPreviewModal('${re.id}')">${typeBadge}${re.docNo}</div>
-                              <div class="text-xs text-slate-500">${fmtDateThai(re.date)}</div>
+                              <div class="font-bold text-sky-700 cursor-pointer hover:underline ${esc(cancelled ? 'line-through' : '')}" onclick="openPreviewModal(${jsq(re.id)})">${typeBadge}${esc(re.docNo)}</div>
+                              <div class="text-xs text-slate-500">${esc(fmtDateThai(re.date))}</div>
                             </td>
                             <td>
-                              <div class="font-semibold text-slate-800">${re.partyName}</div>
-                              <div class="text-xs text-sky-700 font-medium">${re.projectVehicle || '-'}</div>
+                              <div class="font-semibold text-slate-800">${esc(re.partyName)}</div>
+                              <div class="text-xs text-sky-700 font-medium">${esc(re.projectVehicle || '-')}</div>
                             </td>
                             <td>
-                              <span class="badge badge-slate">${re.createdByName || re.createdBy}</span>
+                              <span class="badge badge-slate">${esc(re.createdByName || re.createdBy)}</span>
                             </td>
-                            <td class="text-right font-bold text-slate-800 ${cancelled ? 'line-through text-slate-400' : ''}">${fmtMoney(t.grandTotal)}</td>
-                            <td class="text-right text-slate-600">${fmtMoney(t.costA_Stock)}</td>
-                            <td class="text-right text-indigo-700">${fmtMoney(t.costB_Fresh)}</td>
-                            <td class="text-right text-amber-700">${fmtMoney(t.costC1_Outsource)}</td>
-                            <td class="text-right font-extrabold ${cancelled ? 'text-slate-400 line-through' : t.grossProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                              +${fmtMoney(t.grossProfit)}
+                            <td class="text-right font-bold text-slate-800 ${esc(cancelled ? 'line-through text-slate-400' : '')}">${esc(fmtMoney(t.grandTotal))}</td>
+                            <td class="text-right text-slate-600">${esc(fmtMoney(t.costA_Stock))}</td>
+                            <td class="text-right text-indigo-700">${esc(fmtMoney(t.costB_Fresh))}</td>
+                            <td class="text-right text-amber-700">${esc(fmtMoney(t.costC1_Outsource))}</td>
+                            <td class="text-right font-extrabold ${esc(cancelled ? 'text-slate-400 line-through' : t.grossProfit >= 0 ? 'text-emerald-600' : 'text-rose-600')}">
+                              +${esc(fmtMoney(t.grossProfit))}
                             </td>
                             <td class="text-center">
                               ${renderDocStatusControl(re)}
                             </td>
                             <td class="text-center">
                               <div class="flex items-center justify-center gap-1.5">
-                                <button onclick="openPreviewModal('${re.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-medium">ดูบิล</button>
-                                <button onclick="openDocModal('${re.type}', '${re.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium" title="BOSS สามารถแก้ไขบิลที่ล็อกแล้วได้">แก้ไข</button>
+                                <button onclick="openPreviewModal(${jsq(re.id)})" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-medium">ดูบิล</button>
+                                <button onclick="openDocModal(${jsq(re.type)}, ${jsq(re.id)})" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium" title="BOSS สามารถแก้ไขบิลที่ล็อกแล้วได้">แก้ไข</button>
                               </div>
                             </td>
                           </tr>
@@ -2717,11 +2987,11 @@ function renderProfitReportPage(container) {
                         .map((d) => {
                           const cancelled = isDocCancelled(d);
                           return `
-                    <tr onclick="openPreviewModal('${d.id}')" class="cursor-pointer ${cancelled ? 'opacity-60 bg-rose-50/30' : ''}">
-                      <td><div class="font-semibold text-sky-700 ${cancelled ? 'line-through' : ''}">${d.docNo}</div><div class="text-xs text-slate-500">${fmtDateThai(d.date)}</div></td>
-                      <td><div class="font-medium text-slate-800">${d.partyName}</div><div class="text-xs text-amber-700 font-semibold">${d.projectVehicle || '-'}</div></td>
+                    <tr onclick="openPreviewModal(${jsq(d.id)})" class="cursor-pointer ${esc(cancelled ? 'opacity-60 bg-rose-50/30' : '')}">
+                      <td><div class="font-semibold text-sky-700 ${esc(cancelled ? 'line-through' : '')}">${esc(d.docNo)}</div><div class="text-xs text-slate-500">${esc(fmtDateThai(d.date))}</div></td>
+                      <td><div class="font-medium text-slate-800">${esc(d.partyName)}</div><div class="text-xs text-amber-700 font-semibold">${esc(d.projectVehicle || '-')}</div></td>
                       <td class="text-center">${renderDocStatusControl(d)}</td>
-                      <td class="text-right font-bold text-slate-800 ${cancelled ? 'line-through text-slate-400' : ''}">${fmtMoney(calcDocTotals(d).grandTotal)}</td>
+                      <td class="text-right font-bold text-slate-800 ${esc(cancelled ? 'line-through text-slate-400' : '')}">${esc(fmtMoney(calcDocTotals(d).grandTotal))}</td>
                     </tr>`;
                         })
                         .join('')
@@ -2757,11 +3027,11 @@ function renderProfitReportPage(container) {
                         .map((d) => {
                           const cancelled = isDocCancelled(d);
                           return `
-                    <tr onclick="openPreviewModal('${d.id}')" class="cursor-pointer ${cancelled ? 'opacity-60 bg-rose-50/30' : ''}">
-                      <td><div class="font-semibold text-sky-700 ${cancelled ? 'line-through' : ''}">${d.docNo}</div><div class="text-xs text-slate-500">${fmtDateThai(d.date)}</div></td>
-                      <td><div class="font-medium text-slate-800">${d.partyName}</div><div class="text-xs text-slate-500">${d.reference || d.projectVehicle || '-'}</div></td>
+                    <tr onclick="openPreviewModal(${jsq(d.id)})" class="cursor-pointer ${esc(cancelled ? 'opacity-60 bg-rose-50/30' : '')}">
+                      <td><div class="font-semibold text-sky-700 ${esc(cancelled ? 'line-through' : '')}">${esc(d.docNo)}</div><div class="text-xs text-slate-500">${esc(fmtDateThai(d.date))}</div></td>
+                      <td><div class="font-medium text-slate-800">${esc(d.partyName)}</div><div class="text-xs text-slate-500">${esc(d.reference || d.projectVehicle || '-')}</div></td>
                       <td class="text-center">${renderDocStatusControl(d)}</td>
-                      <td class="text-right font-bold text-rose-700 ${cancelled ? 'line-through text-slate-400' : ''}">${fmtMoney(calcDocTotals(d).grandTotal)}</td>
+                      <td class="text-right font-bold text-rose-700 ${esc(cancelled ? 'line-through text-slate-400' : '')}">${esc(fmtMoney(calcDocTotals(d).grandTotal))}</td>
                     </tr>`;
                         })
                         .join('')
@@ -2811,13 +3081,13 @@ function renderDailyCashPage(container) {
             <div class="font-bold text-slate-800">สรุปยอดรับชำระเงินจากลูกค้า (ใบเสร็จ RE + ขายสดหน้าร้าน CS)</div>
             <div class="text-xs text-slate-600">ใช้สำหรับตรวจสอบยอดเงินสด/เงินโอนประจำวัน และระบุชื่อแอดมินผู้ออกบิลทุกใบ</div>
             <div class="text-xs text-sky-800 font-semibold mt-1">
-              ใบเสร็จรับเงิน (RE): ฿${fmtMoney(reSales)} &nbsp;|&nbsp; ขายสดหน้าร้าน (CS): ฿${fmtMoney(csSales)}
+              ใบเสร็จรับเงิน (RE): ฿${esc(fmtMoney(reSales))} &nbsp;|&nbsp; ขายสดหน้าร้าน (CS): ฿${esc(fmtMoney(csSales))}
             </div>
           </div>
         </div>
         <div class="text-right">
-          <div class="text-xs text-slate-500">ยอดรับชำระรวมทั้งหมด (${activeReceipts.length} บิลที่ใช้งาน)</div>
-          <div class="text-2xl font-extrabold text-sky-700">฿${fmtMoney(totalSales)}</div>
+          <div class="text-xs text-slate-500">ยอดรับชำระรวมทั้งหมด (${esc(activeReceipts.length)} บิลที่ใช้งาน)</div>
+          <div class="text-2xl font-extrabold text-sky-700">฿${esc(fmtMoney(totalSales))}</div>
         </div>
       </div>
 
@@ -2847,19 +3117,19 @@ function renderDailyCashPage(container) {
                       ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold mr-1">ขายสด</span>`
                       : `<span class="inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold mr-1">ใบเสร็จ</span>`;
                   return `
-                    <tr class="${cancelled ? 'opacity-60 bg-rose-50/30' : ''}">
-                      <td class="font-bold text-sky-700 ${cancelled ? 'line-through' : ''}">${typeBadge}${d.docNo}</td>
-                      <td>${fmtDateThai(d.date)}</td>
-                      <td class="font-medium">${d.partyName}</td>
-                      <td class="text-xs text-sky-800 font-medium">${d.projectVehicle || '-'}</td>
-                      <td class="text-xs text-slate-600">${d.reference || 'เงินสด/โอน'}</td>
-                      <td><span class="badge badge-blue">${d.createdByName || d.createdBy}</span></td>
-                      <td class="text-right font-bold text-slate-800 ${cancelled ? 'line-through text-slate-400' : ''}">${fmtMoney(t.grandTotal)}</td>
+                    <tr class="${esc(cancelled ? 'opacity-60 bg-rose-50/30' : '')}">
+                      <td class="font-bold text-sky-700 ${esc(cancelled ? 'line-through' : '')}">${typeBadge}${esc(d.docNo)}</td>
+                      <td>${esc(fmtDateThai(d.date))}</td>
+                      <td class="font-medium">${esc(d.partyName)}</td>
+                      <td class="text-xs text-sky-800 font-medium">${esc(d.projectVehicle || '-')}</td>
+                      <td class="text-xs text-slate-600">${esc(d.reference || 'เงินสด/โอน')}</td>
+                      <td><span class="badge badge-blue">${esc(d.createdByName || d.createdBy)}</span></td>
+                      <td class="text-right font-bold text-slate-800 ${esc(cancelled ? 'line-through text-slate-400' : '')}">${esc(fmtMoney(t.grandTotal))}</td>
                       <td class="text-center">
                         ${renderDocStatusControl(d)}
                       </td>
                       <td class="text-center">
-                        <button onclick="openPreviewModal('${d.id}')" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium">
+                        <button onclick="openPreviewModal(${jsq(d.id)})" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium">
                           เปิดดู / ส่ง LINE
                         </button>
                       </td>
@@ -2919,19 +3189,17 @@ function renderDocumentListPage(container, docType) {
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="font-bold text-slate-800 text-base">รายการ${meta.titleTh}ทั้งหมด (${docs.length}${hasFilter ? ` / ${allTypeDocs.length}` : ''} ฉบับ)</div>
+            <div class="font-bold text-slate-800 text-base">รายการ${esc(meta.titleTh)}ทั้งหมด (${esc(docs.length)}${hasFilter ? ` / ${esc(allTypeDocs.length)}` : ''} ฉบับ)</div>
             <div class="text-xs text-slate-500">
-              ${
-                meta.locksForAdmin
+              ${esc(meta.locksForAdmin
                   ? docType === 'RI'
                     ? '📦 เมื่อกด "รับเข้าแล้ว" ระบบจะนำเข้านับสต็อกและล็อกเอกสารทันที (เฉพาะเจ้าของกิจการแก้ไขได้)'
                     : '🔒 เมื่อแอดมินกดบันทึกออกเอกสารนี้แล้ว ระบบจะล็อกห้ามแอดมินแก้ไข/ปรับสถานะ/ลบเองโดยอัตโนมัติ (เฉพาะเจ้าของกิจการแก้ไขได้)'
-                  : 'คลิกที่ปุ่มสถานะในตารางเพื่อปรับสถานะเอกสารได้ทันที หรือกดส่งต่อเอกสาร (One-Click Convert)'
-              }
+                  : 'คลิกที่ปุ่มสถานะในตารางเพื่อปรับสถานะเอกสารได้ทันที หรือกดส่งต่อเอกสาร (One-Click Convert)')}
             </div>
           </div>
-          <button onclick="openDocModal('${docType}')" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm flex items-center gap-2">
-            <i class="fa-solid fa-plus"></i> สร้าง${meta.titleTh}ใหม่
+          <button onclick="openDocModal(${jsq(docType)})" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> สร้าง${esc(meta.titleTh)}ใหม่
           </button>
         </div>
 
@@ -2939,7 +3207,7 @@ function renderDocumentListPage(container, docType) {
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
           <div class="relative flex-1 min-w-[200px] max-w-sm">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-            <input id="docSearchInput" type="text" value="${docSearchQuery.replace(/"/g, '&quot;')}"
+            <input id="docSearchInput" type="text" value="${esc(docSearchQuery)}"
                    oninput="docSearchQuery=this.value; renderWithPreservedFocus('docSearchInput');"
                    placeholder="ค้นหาเลขที่บิล, ชื่อลูกค้า, ทะเบียนรถ..."
                    class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs md:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
@@ -2947,19 +3215,19 @@ function renderDocumentListPage(container, docType) {
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
             <i class="fa-solid fa-filter text-slate-400 text-xs"></i>
             <select onchange="docStatusFilter=this.value; renderCurrentPage();" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none">
-              <option value="ALL" ${docStatusFilter === 'ALL' ? 'selected' : ''}>สถานะ: ทั้งหมด (${allTypeDocs.length})</option>
+              <option value="ALL" ${esc(docStatusFilter === 'ALL' ? 'selected' : '')}>สถานะ: ทั้งหมด (${esc(allTypeDocs.length)})</option>
               ${statusOptions
                 .map((o) => {
                   const cnt = allTypeDocs.filter((d) => (d.status || getDefaultDocStatus(d.type)) === o.value).length;
-                  return `<option value="${o.value}" ${docStatusFilter === o.value ? 'selected' : ''}>${o.value} (${cnt})</option>`;
+                  return `<option value="${esc(o.value)}" ${esc(docStatusFilter === o.value ? 'selected' : '')}>${esc(o.value)} (${esc(cnt)})</option>`;
                 })
                 .join('')}
             </select>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <input type="date" value="${docDateFromFilter}" onchange="docDateFromFilter=this.value; renderCurrentPage();" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" title="ตั้งแต่วันที่" />
+            <input type="date" value="${esc(docDateFromFilter)}" onchange="docDateFromFilter=this.value; renderCurrentPage();" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" title="ตั้งแต่วันที่" />
             <span class="text-slate-400">-</span>
-            <input type="date" value="${docDateToFilter}" onchange="docDateToFilter=this.value; renderCurrentPage();" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" title="ถึงวันที่" />
+            <input type="date" value="${esc(docDateToFilter)}" onchange="docDateToFilter=this.value; renderCurrentPage();" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs" title="ถึงวันที่" />
             <button onclick="setQuickDocDateFilter('TODAY')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">วันนี้</button>
             <button onclick="setQuickDocDateFilter('MONTH')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium">เดือนนี้</button>
             ${
@@ -2978,7 +3246,7 @@ function renderDocumentListPage(container, docType) {
               <tr>
                 <th>เลขที่เอกสาร</th>
                 <th>วันที่</th>
-                <th>${meta.partyLabel}</th>
+                <th>${esc(meta.partyLabel)}</th>
                 <th>ชื่องาน / ทะเบียนรถ</th>
                 <th>ออกโดย (Account)</th>
                 <th class="text-right">จำนวนเงินสุทธิ</th>
@@ -2989,65 +3257,65 @@ function renderDocumentListPage(container, docType) {
             <tbody>
               ${
                 docs.length === 0
-                  ? `<tr><td colspan="8" class="text-center py-10 text-slate-400">${docStatusFilter !== 'ALL' ? `ไม่มีเอกสารที่มีสถานะ "${docStatusFilter}"` : `ยังไม่มีเอกสารในหมวดนี้ กดปุ่ม "+ สร้าง${meta.titleTh}ใหม่" ด้านบนได้เลยครับ`}</td></tr>`
+                  ? `<tr><td colspan="8" class="text-center py-10 text-slate-400">${docStatusFilter !== 'ALL' ? `ไม่มีเอกสารที่มีสถานะ "${esc(docStatusFilter)}"` : `ยังไม่มีเอกสารในหมวดนี้ กดปุ่ม "+ สร้าง${esc(meta.titleTh)}ใหม่" ด้านบนได้เลยครับ`}</td></tr>`
                   : docs
                       .map((d) => {
                         const t = calcDocTotals(d);
                         const lockedForCurrentUser = d.locked && !isBoss();
                         const cancelled = isDocCancelled(d);
                         return `
-                          <tr class="${cancelled ? 'opacity-60 bg-rose-50/30' : ''}">
+                          <tr class="${esc(cancelled ? 'opacity-60 bg-rose-50/30' : '')}">
                             <td>
-                              <a href="?page=${d.type}&preview=${d.id}" onclick="return handleDocPreviewLinkClick(event, '${d.id}')" title="คลิกเพื่อดูเอกสาร • คลิกขวาเพื่อเปิดบิลนี้ในแท็บใหม่" class="font-bold text-sky-700 hover:underline text-left inline-block ${cancelled ? 'line-through' : ''}">
-                                ${d.docNo}
+                              <a href="?page=${esc(d.type)}&preview=${esc(d.id)}" onclick="return handleDocPreviewLinkClick(event, ${jsq(d.id)})" title="คลิกเพื่อดูเอกสาร • คลิกขวาเพื่อเปิดบิลนี้ในแท็บใหม่" class="font-bold text-sky-700 hover:underline text-left inline-block ${esc(cancelled ? 'line-through' : '')}">
+                                ${esc(d.docNo)}
                               </a>
-                              ${d.reference ? `<div class="text-[11px] text-slate-400">อ้างอิง: ${d.reference}</div>` : ''}
+                              ${d.reference ? `<div class="text-[11px] text-slate-400">อ้างอิง: ${esc(d.reference)}</div>` : ''}
                             </td>
                             <td>
-                              <div>${fmtDateThai(d.date)}</div>
-                              ${d.creditDays > 0 ? `<div class="text-[11px] text-amber-700">เครดิต ${d.creditDays} วัน (ครบ ${fmtDateThai(d.dueDate)})</div>` : ''}
+                              <div>${esc(fmtDateThai(d.date))}</div>
+                              ${d.creditDays > 0 ? `<div class="text-[11px] text-amber-700">เครดิต ${esc(d.creditDays)} วัน (ครบ ${esc(fmtDateThai(d.dueDate))})</div>` : ''}
                             </td>
                             <td>
-                              <div class="font-semibold text-slate-800">${d.partyName}</div>
-                              ${d.partyPhone ? `<div class="text-xs text-slate-500">${d.partyPhone}</div>` : ''}
+                              <div class="font-semibold text-slate-800">${esc(d.partyName)}</div>
+                              ${d.partyPhone ? `<div class="text-xs text-slate-500">${esc(d.partyPhone)}</div>` : ''}
                             </td>
                             <td>
                               <span class="text-xs font-semibold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-100 inline-block">
-                                ${d.projectVehicle || '-'}
+                                ${esc(d.projectVehicle || '-')}
                               </span>
                             </td>
                             <td>
-                              <span class="badge badge-slate">${d.createdByName || d.createdBy}</span>
+                              <span class="badge badge-slate">${esc(d.createdByName || d.createdBy)}</span>
                             </td>
-                            <td class="text-right font-bold text-slate-800 ${cancelled ? 'line-through text-slate-400' : ''}">${fmtMoney(t.grandTotal)}</td>
+                            <td class="text-right font-bold text-slate-800 ${esc(cancelled ? 'line-through text-slate-400' : '')}">${esc(fmtMoney(t.grandTotal))}</td>
                             <td class="text-center">
                               ${renderDocStatusControl(d)}
                             </td>
                             <td class="text-center">
                               <div class="flex flex-wrap items-center justify-center gap-1.5">
-                                <button onclick="openPreviewModal('${d.id}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium">
+                                <button onclick="openPreviewModal(${jsq(d.id)})" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium">
                                   <i class="fa-solid fa-eye mr-1"></i>พรีวิว/ส่งบิล
                                 </button>
-                                <button onclick="downloadDocAsImage('${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium" title="ดาวน์โหลดรูปภาพบิลส่ง LINE">
+                                <button onclick="downloadDocAsImage(${jsq(d.id)})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium" title="ดาวน์โหลดรูปภาพบิลส่ง LINE">
                                   <i class="fa-solid fa-image mr-1"></i>เซฟรูป
                                 </button>
                                 ${
                                   d.type === 'QT'
-                                    ? `${canAccessPage('BL') ? `<button onclick="convertDocument('${d.id}', 'BL')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">➔ ใบวางบิล</button>` : ''}
-                                       ${canAccessPage('RE') ? `<button onclick="convertDocument('${d.id}', 'RE')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">➔ ใบเสร็จ</button>` : ''}`
+                                    ? `${canAccessPage('BL') ? `<button onclick="convertDocument(${jsq(d.id)}, 'BL')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">➔ ใบวางบิล</button>` : ''}
+                                       ${canAccessPage('RE') ? `<button onclick="convertDocument(${jsq(d.id)}, 'RE')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">➔ ใบเสร็จ</button>` : ''}`
                                     : d.type === 'BL' && canAccessPage('RE')
-                                    ? `<button onclick="convertDocument('${d.id}', 'RE')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">➔ รับเงินออกใบเสร็จ</button>`
+                                    ? `<button onclick="convertDocument(${jsq(d.id)}, 'RE')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">➔ รับเงินออกใบเสร็จ</button>`
                                     : d.type === 'PO' && canAccessPage('RI')
-                                    ? `<button onclick="convertDocument('${d.id}', 'RI')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">➔ รับของเข้าสต็อก (RI)</button>`
+                                    ? `<button onclick="convertDocument(${jsq(d.id)}, 'RI')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">➔ รับของเข้าสต็อก (RI)</button>`
                                     : d.type === 'RI' && !d.stockApplied && !isDocCancelled(d)
-                                    ? `<button onclick="confirmReceiveStockFromRI('${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📦 กดรับเข้าแล้ว</button>`
+                                    ? `<button onclick="confirmReceiveStockFromRI(${jsq(d.id)})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">📦 กดรับเข้าแล้ว</button>`
                                     : ''
                                 }
                                 ${
                                   lockedForCurrentUser
                                     ? `<span class="text-[11px] text-slate-400 px-1.5" title="ต้องให้ BOSS แก้ไขให้"><i class="fa-solid fa-lock"></i> ห้ามแก้</span>`
-                                    : `<button onclick="openDocModal('${d.type}', '${d.id}')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs" title="แก้ไข"><i class="fa-solid fa-pen"></i></button>
-                                       <button onclick="deleteDocument('${d.id}')" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs" title="ลบ"><i class="fa-solid fa-trash"></i></button>`
+                                    : `<button onclick="openDocModal(${jsq(d.type)}, ${jsq(d.id)})" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs" title="แก้ไข"><i class="fa-solid fa-pen"></i></button>
+                                       <button onclick="deleteDocument(${jsq(d.id)})" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs" title="ลบ"><i class="fa-solid fa-trash"></i></button>`
                                 }
                               </div>
                             </td>
@@ -3110,21 +3378,19 @@ function renderInventoryPage(container) {
             { id: 'NON_STOCK', label: 'สินค้าไม่นับสต็อก', icon: 'fa-box-open' },
             { id: 'STOCK', label: 'สินค้านับสต็อก', icon: 'fa-cubes' },
             { id: 'LOW_STOCK', label: 'สินค้าใกล้หมด', icon: 'fa-triangle-exclamation' },
-            { id: 'HISTORY', label: `ประวัติรับเข้า-ตัดสต็อก (${(db.stockLogs || []).length})`, icon: 'fa-clock-rotate-left' },
+            { id: 'HISTORY', label: `ประวัติรับเข้า-ตัดสต็อก (${esc((db.stockLogs || []).length)})`, icon: 'fa-clock-rotate-left' },
           ]
             .map(
               (tab) => `
-            <button onclick="inventoryFilterTab='${tab.id}'; renderCurrentPage();"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-                      inventoryFilterTab === tab.id
+            <button onclick="inventoryFilterTab=${jsq(tab.id)}; renderCurrentPage();"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${esc(inventoryFilterTab === tab.id
                         ? tab.id === 'HISTORY'
                           ? 'bg-emerald-600 text-white shadow-sm'
                           : 'bg-sky-600 text-white shadow-sm'
                         : tab.id === 'HISTORY'
                         ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                    }">
-              <i class="fa-solid ${tab.icon}"></i> ${tab.label}
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700')}">
+              <i class="fa-solid ${esc(tab.icon)}"></i> ${esc(tab.label)}
             </button>
           `
             )
@@ -3137,26 +3403,26 @@ function renderInventoryPage(container) {
               ? `<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
                    <i class="fa-solid fa-filter text-slate-400 text-xs"></i>
                    <select onchange="stockLogTypeFilter=this.value; renderCurrentPage();" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none">
-                     <option value="ALL" ${stockLogTypeFilter === 'ALL' ? 'selected' : ''}>ทุกความเคลื่อนไหว</option>
-                     <option value="IN" ${stockLogTypeFilter === 'IN' ? 'selected' : ''}>รับเข้า / คืนสต็อก (+)</option>
-                     <option value="OUT" ${stockLogTypeFilter === 'OUT' ? 'selected' : ''}>ตัดสต็อกออก (-)</option>
-                     <option value="ADJUST" ${stockLogTypeFilter === 'ADJUST' ? 'selected' : ''}>ปรับยอดตรวจนับ</option>
+                     <option value="ALL" ${esc(stockLogTypeFilter === 'ALL' ? 'selected' : '')}>ทุกความเคลื่อนไหว</option>
+                     <option value="IN" ${esc(stockLogTypeFilter === 'IN' ? 'selected' : '')}>รับเข้า / คืนสต็อก (+)</option>
+                     <option value="OUT" ${esc(stockLogTypeFilter === 'OUT' ? 'selected' : '')}>ตัดสต็อกออก (-)</option>
+                     <option value="ADJUST" ${esc(stockLogTypeFilter === 'ADJUST' ? 'selected' : '')}>ปรับยอดตรวจนับ</option>
                    </select>
                  </div>`
               : `<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
                    <i class="fa-solid fa-filter text-slate-400 text-xs"></i>
                    <select onchange="inventoryStatusFilter=this.value; renderCurrentPage();" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none">
-                     <option value="ALL" ${inventoryStatusFilter === 'ALL' ? 'selected' : ''}>สถานะสต็อก: ทั้งหมด</option>
+                     <option value="ALL" ${esc(inventoryStatusFilter === 'ALL' ? 'selected' : '')}>สถานะสต็อก: ทั้งหมด</option>
                      ${PRODUCT_STATUS_OPTIONS.map(
-                       (o) => `<option value="${o.value}" ${inventoryStatusFilter === o.value ? 'selected' : ''}>${o.value}</option>`
+                       (o) => `<option value="${esc(o.value)}" ${esc(inventoryStatusFilter === o.value ? 'selected' : '')}>${esc(o.value)}</option>`
                      ).join('')}
                    </select>
                  </div>`
           }
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-            <input id="inventorySearchInput" type="text" value="${inventorySearchQuery.replace(/"/g, '&quot;')}" oninput="inventorySearchQuery=this.value; renderWithPreservedFocus('inventorySearchInput');"
-                   placeholder="${isHistoryTab ? 'ค้นหาสินค้า, เลขที่บิล, ผู้ทำรายการ...' : 'ค้นหาจาก ชื่อ, รหัสสินค้า...'}"
+            <input id="inventorySearchInput" type="text" value="${esc(inventorySearchQuery)}" oninput="inventorySearchQuery=this.value; renderWithPreservedFocus('inventorySearchInput');"
+                   placeholder="${esc(isHistoryTab ? 'ค้นหาสินค้า, เลขที่บิล, ผู้ทำรายการ...' : 'ค้นหาจาก ชื่อ, รหัสสินค้า...')}"
                    class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs md:text-sm w-56 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
           </div>
           ${
@@ -3192,7 +3458,7 @@ function renderInventoryPage(container) {
           <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-emerald-50/40">
             <div>
               <div class="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> ประวัติการรับเข้าและตัดสต็อกสินค้าทั้งหมด (${filteredLogs.length} รายการ)
+                <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> ประวัติการรับเข้าและตัดสต็อกสินค้าทั้งหมด (${esc(filteredLogs.length)} รายการ)
               </div>
               <div class="text-xs text-slate-500">บันทึกอัตโนมัติทุกครั้งที่มีการรับสินค้าเข้า (RI), วางบิล (BL), ออกใบเสร็จ (RE), ขายสด (CS), ยกเลิกบิล หรือตรวจนับสต็อก</div>
             </div>
@@ -3221,37 +3487,37 @@ function renderInventoryPage(container) {
                           const m = getStockLogActionMeta(log.actionType);
                           const isPos = Number(log.qtyChange) > 0;
                           const isNeg = Number(log.qtyChange) < 0;
-                          const qtyLabel = `${isPos ? '+' : ''}${Number(log.qtyChange)}`;
+                          const qtyLabel = `${esc(isPos ? '+' : '')}${esc(Number(log.qtyChange))}`;
                           return `
                             <tr>
                               <td class="whitespace-nowrap">
-                                <div class="font-bold text-slate-800 text-xs">${dt.dateStr}</div>
-                                <div class="text-[11px] text-sky-700 font-mono"><i class="fa-regular fa-clock mr-0.5"></i>${dt.timeStr} น.</div>
+                                <div class="font-bold text-slate-800 text-xs">${esc(dt.dateStr)}</div>
+                                <div class="text-[11px] text-sky-700 font-mono"><i class="fa-regular fa-clock mr-0.5"></i>${esc(dt.timeStr)} น.</div>
                               </td>
                               <td class="text-center">
-                                <span class="badge ${m.badgeClass}"><i class="fa-solid ${m.icon}"></i> ${m.label}</span>
+                                <span class="badge ${esc(m.badgeClass)}"><i class="fa-solid ${esc(m.icon)}"></i> ${esc(m.label)}</span>
                               </td>
                               <td>
-                                <div class="font-bold text-slate-800 text-xs">${log.productCode}</div>
-                                <div class="text-xs text-slate-600 max-w-xs truncate" title="${log.productName}">${log.productName}</div>
+                                <div class="font-bold text-slate-800 text-xs">${esc(log.productCode)}</div>
+                                <div class="text-xs text-slate-600 max-w-xs truncate" title="${esc(log.productName)}">${esc(log.productName)}</div>
                               </td>
-                              <td class="text-right text-slate-500 text-xs">${Number(log.qtyBefore)} ${log.unit}</td>
-                              <td class="text-right font-extrabold text-sm ${isPos ? 'text-emerald-600' : isNeg ? 'text-rose-600' : 'text-sky-700'}">
-                                ${qtyLabel} ${log.unit}
+                              <td class="text-right text-slate-500 text-xs">${esc(Number(log.qtyBefore))} ${esc(log.unit)}</td>
+                              <td class="text-right font-extrabold text-sm ${esc(isPos ? 'text-emerald-600' : isNeg ? 'text-rose-600' : 'text-sky-700')}">
+                                ${esc(qtyLabel)} ${esc(log.unit)}
                               </td>
-                              <td class="text-right font-bold text-slate-800">${Number(log.qtyAfter)} ${log.unit}</td>
+                              <td class="text-right font-bold text-slate-800">${esc(Number(log.qtyAfter))} ${esc(log.unit)}</td>
                               <td>
                                 ${
                                   log.docId && db.documents.some((d) => d.id === log.docId)
-                                    ? `<button onclick="openPreviewModal('${log.docId}')" class="font-bold text-sky-700 hover:underline text-xs block text-left">${log.docNo}</button>`
+                                    ? `<button onclick="openPreviewModal(${jsq(log.docId)})" class="font-bold text-sky-700 hover:underline text-xs block text-left">${esc(log.docNo)}</button>`
                                     : log.docNo
-                                    ? `<div class="font-semibold text-slate-700 text-xs">${log.docNo}</div>`
+                                    ? `<div class="font-semibold text-slate-700 text-xs">${esc(log.docNo)}</div>`
                                     : ''
                                 }
-                                <div class="text-[11px] text-slate-500">${log.note || '-'}</div>
+                                <div class="text-[11px] text-slate-500">${esc(log.note || '-')}</div>
                               </td>
                               <td>
-                                <span class="badge badge-slate">${log.byName || '-'}</span>
+                                <span class="badge badge-slate">${esc(log.byName || '-')}</span>
                               </td>
                             </tr>
                           `;
@@ -3284,44 +3550,44 @@ function renderInventoryPage(container) {
               <tbody>
                 ${
                   prods.length === 0
-                    ? `<tr><td colspan="${canSeeCost() ? 9 : 8}" class="text-center py-10 text-slate-400">ยังไม่มีรายการสินค้า/บริการ กดปุ่ม "+ สร้างใหม่" หรือ "นำเข้า Excel" เพื่อเริ่มต้น</td></tr>`
+                    ? `<tr><td colspan="${esc(canSeeCost() ? 9 : 8)}" class="text-center py-10 text-slate-400">ยังไม่มีรายการสินค้า/บริการ กดปุ่ม "+ สร้างใหม่" หรือ "นำเข้า Excel" เพื่อเริ่มต้น</td></tr>`
                     : prods
                         .map((p) => {
                           const isLow = p.type === 'STOCK' && Number(p.qty) <= Number(p.minQty || 1);
                           const isInactive = (p.stockStatus || '').includes('ปิดใช้งาน');
                           const logCount = (db.stockLogs || []).filter((l) => l.productId === p.id || l.productCode === p.code).length;
                           const thumbHtml = p.image
-                            ? `<button type="button" onclick="openImageLightbox('${p.id}')" title="คลิกเพื่อดูรูปขนาดใหญ่" class="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-white shadow-xs hover:ring-2 hover:ring-sky-400 transition mx-auto block">
-                                 <img src="${p.image}" alt="${(p.name || '').replace(/"/g, '&quot;')}" class="w-full h-full object-cover" loading="lazy" />
+                            ? `<button type="button" onclick="openImageLightbox(${jsq(p.id)})" title="คลิกเพื่อดูรูปขนาดใหญ่" class="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 bg-white shadow-xs hover:ring-2 hover:ring-sky-400 transition mx-auto block">
+                                 <img src="${esc(p.image)}" alt="${esc(p.name || '')}" class="w-full h-full object-cover" loading="lazy" />
                                </button>`
-                            : `<button type="button" onclick="openProductModal('${p.id}')" title="คลิกเพื่อเพิ่มรูปสินค้า" class="w-11 h-11 rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-slate-300 hover:text-sky-500 flex items-center justify-center mx-auto transition">
+                            : `<button type="button" onclick="openProductModal(${jsq(p.id)})" title="คลิกเพื่อเพิ่มรูปสินค้า" class="w-11 h-11 rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-slate-300 hover:text-sky-500 flex items-center justify-center mx-auto transition">
                                  <i class="fa-solid fa-image text-sm"></i>
                                </button>`;
                           return `
-                      <tr class="${isInactive ? 'opacity-60 bg-rose-50/30' : ''}">
+                      <tr class="${esc(isInactive ? 'opacity-60 bg-rose-50/30' : '')}">
                         <td class="text-center">${thumbHtml}</td>
                         <td class="font-bold text-slate-800 whitespace-nowrap">
-                          <i class="fa-solid ${p.type === 'SERVICE' ? 'fa-screwdriver-wrench text-sky-600' : p.type === 'NON_STOCK' ? 'fa-box-open text-indigo-500' : 'fa-cube text-slate-500'} mr-1.5"></i>
-                          ${p.code}
+                          <i class="fa-solid ${esc(p.type === 'SERVICE' ? 'fa-screwdriver-wrench text-sky-600' : p.type === 'NON_STOCK' ? 'fa-box-open text-indigo-500' : 'fa-cube text-slate-500')} mr-1.5"></i>
+                          ${esc(p.code)}
                         </td>
                         <td>
-                          <div class="font-medium text-slate-800 ${isInactive ? 'line-through' : ''}">${p.name}</div>
-                          <div class="text-xs text-slate-400">(${p.code})</div>
+                          <div class="font-medium text-slate-800 ${esc(isInactive ? 'line-through' : '')}">${esc(p.name)}</div>
+                          <div class="text-xs text-slate-400">(${esc(p.code)})</div>
                         </td>
-                        ${canSeeCost() ? `<td class="text-right text-slate-500">${fmtMoney(p.cost)}</td>` : ''}
-                        <td class="text-right font-bold text-sky-700">${fmtMoney(p.price)}</td>
+                        ${canSeeCost() ? `<td class="text-right text-slate-500">${esc(fmtMoney(p.cost))}</td>` : ''}
+                        <td class="text-right font-bold text-sky-700">${esc(fmtMoney(p.price))}</td>
                         <td class="text-right">
                           ${
                             p.type === 'SERVICE'
-                              ? `<span class="text-xs text-slate-400">บริการ (${p.unit})</span>`
+                              ? `<span class="text-xs text-slate-400">บริการ (${esc(p.unit)})</span>`
                               : p.type === 'NON_STOCK'
-                              ? `<span class="text-xs text-indigo-600 font-medium">ไม่นับสต็อก (${p.unit})</span>`
-                              : `<div class="font-bold ${isLow ? 'text-rose-600' : 'text-slate-800'}">${Number(p.qty).toFixed(2)}</div>
-                                 <div class="text-[11px] text-slate-400">${p.unit}</div>`
+                              ? `<span class="text-xs text-indigo-600 font-medium">ไม่นับสต็อก (${esc(p.unit)})</span>`
+                              : `<div class="font-bold ${esc(isLow ? 'text-rose-600' : 'text-slate-800')}">${esc(Number(p.qty).toFixed(2))}</div>
+                                 <div class="text-[11px] text-slate-400">${esc(p.unit)}</div>`
                           }
                         </td>
                         <td>
-                          <span class="badge badge-blue">${p.category || '-'}</span>
+                          <span class="badge badge-blue">${esc(p.category || '-')}</span>
                         </td>
                         <td class="text-center">
                           ${renderProductStatusControl(p)}
@@ -3330,15 +3596,15 @@ function renderInventoryPage(container) {
                           <div class="flex items-center justify-center gap-1.5">
                             ${
                               p.type === 'STOCK'
-                                ? `<button onclick="openProductStockHistoryModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold whitespace-nowrap" title="ดูประวัติรับเข้า-ตัดออกของสินค้านี้">
-                                     <i class="fa-solid fa-clock-rotate-left mr-0.5"></i>ประวัติ (${logCount})
+                                ? `<button onclick="openProductStockHistoryModal(${jsq(p.id)})" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold whitespace-nowrap" title="ดูประวัติรับเข้า-ตัดออกของสินค้านี้">
+                                     <i class="fa-solid fa-clock-rotate-left mr-0.5"></i>ประวัติ (${esc(logCount)})
                                    </button>`
                                 : ''
                             }
-                            <button onclick="openProductModal('${p.id}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">แก้ไข</button>
+                            <button onclick="openProductModal(${jsq(p.id)})" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">แก้ไข</button>
                             ${
                               isBoss()
-                                ? `<button onclick="deleteProduct('${p.id}')" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>`
+                                ? `<button onclick="deleteProduct(${jsq(p.id)})" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>`
                                 : ''
                             }
                           </div>
@@ -3363,7 +3629,7 @@ function openProductStockHistoryModal(prodId) {
   if (!p) return;
 
   const logs = (db.stockLogs || []).filter((l) => l.productId === p.id || (l.productCode && l.productCode === p.code));
-  document.getElementById('stockHistoryModalTitle').innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i> ประวัติสต็อก: ${p.code} — ${p.name}`;
+  document.getElementById('stockHistoryModalTitle').innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i> ประวัติสต็อก: ${esc(p.code)} — ${esc(p.name)}`;
   document.getElementById('stockHistoryModalSub').textContent = `คงเหลือปัจจุบัน: ${Number(p.qty)} ${p.unit} ${canSeeCost() ? `| ราคาทุน ฿${fmtMoney(p.cost)} ` : ''}| ราคาขาย ฿${fmtMoney(p.price)} | ทั้งหมด ${logs.length} รายการ`;
 
   const body = document.getElementById('stockHistoryModalBody');
@@ -3394,26 +3660,26 @@ function openProductStockHistoryModal(prodId) {
                 return `
                   <tr>
                     <td class="whitespace-nowrap">
-                      <div class="font-bold text-slate-800 text-xs">${dt.dateStr}</div>
-                      <div class="text-[11px] text-sky-700 font-mono">${dt.timeStr} น.</div>
+                      <div class="font-bold text-slate-800 text-xs">${esc(dt.dateStr)}</div>
+                      <div class="text-[11px] text-sky-700 font-mono">${esc(dt.timeStr)} น.</div>
                     </td>
-                    <td class="text-center"><span class="badge ${m.badgeClass}">${m.label}</span></td>
-                    <td class="text-right text-slate-500 text-xs">${Number(log.qtyBefore)} ${log.unit}</td>
-                    <td class="text-right font-extrabold ${isPos ? 'text-emerald-600' : isNeg ? 'text-rose-600' : 'text-sky-700'}">
-                      ${isPos ? '+' : ''}${Number(log.qtyChange)} ${log.unit}
+                    <td class="text-center"><span class="badge ${esc(m.badgeClass)}">${esc(m.label)}</span></td>
+                    <td class="text-right text-slate-500 text-xs">${esc(Number(log.qtyBefore))} ${esc(log.unit)}</td>
+                    <td class="text-right font-extrabold ${esc(isPos ? 'text-emerald-600' : isNeg ? 'text-rose-600' : 'text-sky-700')}">
+                      ${esc(isPos ? '+' : '')}${esc(Number(log.qtyChange))} ${esc(log.unit)}
                     </td>
-                    <td class="text-right font-bold text-slate-800">${Number(log.qtyAfter)} ${log.unit}</td>
+                    <td class="text-right font-bold text-slate-800">${esc(Number(log.qtyAfter))} ${esc(log.unit)}</td>
                     <td>
                       ${
                         log.docId && db.documents.some((d) => d.id === log.docId)
-                          ? `<button onclick="closeStockHistoryModal(); openPreviewModal('${log.docId}')" class="font-bold text-sky-700 hover:underline text-xs">${log.docNo}</button>`
+                          ? `<button onclick="closeStockHistoryModal(); openPreviewModal(${jsq(log.docId)})" class="font-bold text-sky-700 hover:underline text-xs">${esc(log.docNo)}</button>`
                           : log.docNo
-                          ? `<span class="font-semibold text-slate-700 text-xs">${log.docNo}</span>`
+                          ? `<span class="font-semibold text-slate-700 text-xs">${esc(log.docNo)}</span>`
                           : ''
                       }
-                      <div class="text-[11px] text-slate-500">${log.note || '-'}</div>
+                      <div class="text-[11px] text-slate-500">${esc(log.note || '-')}</div>
                     </td>
-                    <td><span class="badge badge-slate">${log.byName || '-'}</span></td>
+                    <td><span class="badge badge-slate">${esc(log.byName || '-')}</span></td>
                   </tr>
                 `;
               })
@@ -3483,20 +3749,16 @@ function renderContactsPage(container) {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="contactCategoryFilter='ALL'; renderCurrentPage();"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                      contactCategoryFilter === 'ALL' ? 'bg-sky-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                    }">
-              ทั้งหมด (${db.contacts.length})
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${esc(contactCategoryFilter === 'ALL' ? 'bg-sky-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700')}">
+              ทั้งหมด (${esc(db.contacts.length)})
             </button>
             ${categories
               .map((cat) => {
                 const cnt = db.contacts.filter((c) => c.category === cat).length;
                 return `
-                  <button onclick="contactCategoryFilter='${cat.replace(/'/g, "\\'")}'; renderCurrentPage();"
-                          class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                            contactCategoryFilter === cat ? 'bg-sky-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                          }">
-                    ${cat} (${cnt})
+                  <button onclick="contactCategoryFilter=${jsq(cat)}; renderCurrentPage();"
+                          class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${esc(contactCategoryFilter === cat ? 'bg-sky-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700')}">
+                    ${esc(cat)} (${esc(cnt)})
                   </button>
                 `;
               })
@@ -3506,7 +3768,7 @@ function renderContactsPage(container) {
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-              <input id="contactSearchInput" type="text" value="${contactSearchQuery.replace(/"/g, '&quot;')}" oninput="contactSearchQuery=this.value; renderWithPreservedFocus('contactSearchInput');"
+              <input id="contactSearchInput" type="text" value="${esc(contactSearchQuery)}" oninput="contactSearchQuery=this.value; renderWithPreservedFocus('contactSearchInput');"
                      placeholder="ค้นหาชื่อ, เบอร์โทร, รุ่นรถ, ทะเบียน..."
                      class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs md:text-sm w-60 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
             </div>
@@ -3550,23 +3812,23 @@ function renderContactsPage(container) {
                         return `
                           <tr>
                             <td>
-                              <div class="font-bold text-slate-800">${c.name}</div>
-                              <div class="text-[11px] text-slate-400 mt-0.5">ประวัติเอกสาร ${docCount} ฉบับ${c.notes ? ` • ${c.notes}` : ''}</div>
+                              <div class="font-bold text-slate-800">${esc(c.name)}</div>
+                              <div class="text-[11px] text-slate-400 mt-0.5">ประวัติเอกสาร ${esc(docCount)} ฉบับ${c.notes ? ` • ${esc(c.notes)}` : ''}</div>
                             </td>
                             <td class="text-center">
-                              <select onchange="changeContactCategory('${c.id}', this.value)" class="status-select status-select-${catColor}" title="คลิกเพื่อย้ายหมวดหมู่">
+                              <select onchange="changeContactCategory(${jsq(c.id)}, this.value)" class="status-select status-select-${esc(catColor)}" title="คลิกเพื่อย้ายหมวดหมู่">
                                 ${categories
                                   .map(
                                     (cat) =>
-                                      `<option value="${cat}" ${cat === c.category ? 'selected' : ''} style="background:#fff;color:#0f172a;">${cat}</option>`
+                                      `<option value="${esc(cat)}" ${esc(cat === c.category ? 'selected' : '')} style="background:#fff;color:#0f172a;">${esc(cat)}</option>`
                                   )
                                   .join('')}
                               </select>
                             </td>
                             <td>
-                              <div class="text-xs font-medium text-slate-700">${c.phone || '-'}</div>
-                              ${c.taxId ? `<div class="text-[11px] text-sky-700">เลขผู้เสียภาษี: ${c.taxId}</div>` : ''}
-                              ${c.address ? `<div class="text-[11px] text-slate-500 max-w-xs truncate" title="${c.address}">${c.address}</div>` : ''}
+                              <div class="text-xs font-medium text-slate-700">${esc(c.phone || '-')}</div>
+                              ${c.taxId ? `<div class="text-[11px] text-sky-700">เลขผู้เสียภาษี: ${esc(c.taxId)}</div>` : ''}
+                              ${c.address ? `<div class="text-[11px] text-slate-500 max-w-xs truncate" title="${esc(c.address)}">${esc(c.address)}</div>` : ''}
                             </td>
                             <td>
                               <div class="flex flex-wrap gap-1.5 max-w-md">
@@ -3576,15 +3838,15 @@ function renderContactsPage(container) {
                                     : (c.vehicles || [])
                                         .map(
                                           (v, idx) => `
-                                            <button type="button" onclick="createDocForContactAndVehicle('${c.id}', ${idx}, '${isVendorCat ? 'PO' : canAccessPage('QT') ? 'QT' : 'CS'}')"
+                                            <button type="button" onclick="createDocForContactAndVehicle(${jsq(c.id)}, ${idx}, ${jsq(isVendorCat ? 'PO' : canAccessPage('QT') ? 'QT' : 'CS')})"
                                                     title="คลิกเพื่อดึงข้อมูลลูกค้าและรถคันนี้ไปสร้างเอกสารทันที"
                                                     class="text-xs font-medium text-sky-800 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-lg border border-sky-200 inline-flex items-center gap-1 transition text-left">
-                                              <i class="fa-solid fa-car text-sky-600 text-[10px]"></i> ${v}
+                                              <i class="fa-solid fa-car text-sky-600 text-[10px]"></i> ${esc(v)}
                                             </button>`
                                         )
                                         .join('')
                                 }
-                                <button type="button" onclick="openContactModal('${c.id}')" class="text-[11px] text-slate-500 hover:text-sky-700 px-2 py-1 rounded-lg border border-dashed border-slate-300 hover:border-sky-400">
+                                <button type="button" onclick="openContactModal(${jsq(c.id)})" class="text-[11px] text-slate-500 hover:text-sky-700 px-2 py-1 rounded-lg border border-dashed border-slate-300 hover:border-sky-400">
                                   + เพิ่ม/แก้รถ
                                 </button>
                               </div>
@@ -3593,20 +3855,20 @@ function renderContactsPage(container) {
                               <div class="flex flex-wrap items-center justify-center gap-1.5">
                                 ${
                                   isVendorCat
-                                    ? `${canAccessPage('PO') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'PO')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">+ PO</button>` : ''}
-                                       ${canAccessPage('RI') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'RI')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">+ RI</button>` : ''}
-                                       ${canAccessPage('EXP') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'EXP')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">+ EXP</button>` : ''}`
-                                    : `${canAccessPage('QT') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'QT')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">+ QT</button>` : ''}
-                                       ${canAccessPage('BL') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'BL')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">+ BL</button>` : ''}
-                                       ${canAccessPage('RE') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'RE')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ RE</button>` : ''}
-                                       ${canAccessPage('CS') ? `<button onclick="createDocForContactAndVehicle('${c.id}', 0, 'CS')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">+ ขายสด</button>` : ''}`
+                                    ? `${canAccessPage('PO') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'PO')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">+ PO</button>` : ''}
+                                       ${canAccessPage('RI') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'RI')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">+ RI</button>` : ''}
+                                       ${canAccessPage('EXP') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'EXP')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">+ EXP</button>` : ''}`
+                                    : `${canAccessPage('QT') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'QT')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">+ QT</button>` : ''}
+                                       ${canAccessPage('BL') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'BL')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">+ BL</button>` : ''}
+                                       ${canAccessPage('RE') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'RE')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ RE</button>` : ''}
+                                       ${canAccessPage('CS') ? `<button onclick="createDocForContactAndVehicle(${jsq(c.id)}, 0, 'CS')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold">+ ขายสด</button>` : ''}`
                                 }
-                                <button onclick="openContactModal('${c.id}')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs" title="แก้ไขข้อมูลลูกค้าและรุ่นรถ">
+                                <button onclick="openContactModal(${jsq(c.id)})" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs" title="แก้ไขข้อมูลลูกค้าและรุ่นรถ">
                                   <i class="fa-solid fa-pen"></i>
                                 </button>
                                 ${
                                   isBoss()
-                                    ? `<button onclick="deleteContact('${c.id}')" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs" title="ลบรายชื่อ"><i class="fa-solid fa-trash"></i></button>`
+                                    ? `<button onclick="deleteContact(${jsq(c.id)})" class="px-2 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs" title="ลบรายชื่อ"><i class="fa-solid fa-trash"></i></button>`
                                     : ''
                                 }
                               </div>
@@ -3646,7 +3908,7 @@ function populateCategorySelectOptions(selectEl, selectedValue = '', includeAddN
   const cats = getContactCategories();
   const sel = selectedValue && cats.includes(selectedValue) ? selectedValue : cats[0];
   selectEl.innerHTML =
-    cats.map((cat) => `<option value="${cat}" ${cat === sel ? 'selected' : ''}>${cat}</option>`).join('') +
+    cats.map((cat) => `<option value="${esc(cat)}" ${esc(cat === sel ? 'selected' : '')}>${esc(cat)}</option>`).join('') +
     (includeAddNew ? `<option value="__ADD_NEW__">➕ เพิ่มหมวดหมู่ใหม่...</option>` : '');
 }
 
@@ -3672,7 +3934,7 @@ function openContactModal(contactId = null) {
   if (contactId) {
     const c = db.contacts.find((x) => x.id === contactId);
     if (!c) return;
-    document.getElementById('contactModalTitle').innerHTML = `<i class="fa-solid fa-user-pen"></i> แก้ไขประวัติ: ${c.name}`;
+    document.getElementById('contactModalTitle').innerHTML = `<i class="fa-solid fa-user-pen"></i> แก้ไขประวัติ: ${esc(c.name)}`;
     document.getElementById('contactEditId').value = c.id;
     document.getElementById('contactNameInput').value = c.name || '';
     populateCategorySelectOptions(catEl, c.category, true);
@@ -3719,8 +3981,8 @@ function renderContactModalVehicleRows() {
     .map(
       (v, idx) => `
       <div class="flex items-center gap-2">
-        <span class="text-xs font-bold text-sky-700 w-5 text-center">${idx + 1}.</span>
-        <input type="text" value="${(v || '').replace(/"/g, '&quot;')}"
+        <span class="text-xs font-bold text-sky-700 w-5 text-center">${esc(idx + 1)}.</span>
+        <input type="text" value="${esc(v || '')}"
                oninput="contactModalVehicles[${idx}] = this.value"
                placeholder="เช่น Toyota Revo ขก1234ชม. ปี2020 เลขไมล์ 85,000"
                class="flex-1 px-3 py-1.5 rounded-lg border border-sky-200 bg-white text-xs md:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
@@ -3829,11 +4091,11 @@ function openContactPickerModal() {
   const catSel = document.getElementById('contactPickerCategory');
   const cats = getContactCategories();
   catSel.innerHTML =
-    `<option value="ALL">ทุกหมวดหมู่ (${db.contacts.length})</option>` +
+    `<option value="ALL">ทุกหมวดหมู่ (${esc(db.contacts.length)})</option>` +
     cats
       .map((cat) => {
         const cnt = db.contacts.filter((c) => c.category === cat).length;
-        return `<option value="${cat}">${cat} (${cnt})</option>`;
+        return `<option value="${esc(cat)}">${esc(cat)} (${esc(cnt)})</option>`;
       })
       .join('');
   renderContactPickerList();
@@ -3871,13 +4133,13 @@ function renderContactPickerList() {
         <div class="p-3.5 hover:bg-sky-50/60 transition flex flex-wrap items-start justify-between gap-3">
           <div class="space-y-1.5 flex-1 min-w-[240px]">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-slate-800 text-sm">${c.name}</span>
-              <span class="badge badge-${catColor}">${c.category}</span>
+              <span class="font-bold text-slate-800 text-sm">${esc(c.name)}</span>
+              <span class="badge badge-${esc(catColor)}">${esc(c.category)}</span>
             </div>
             <div class="text-xs text-slate-500">
-              ${c.phone ? `<i class="fa-solid fa-phone text-sky-600 mr-1"></i>${c.phone}` : 'ไม่ระบุเบอร์โทร'}
-              ${c.address ? ` &nbsp;|&nbsp; ${c.address}` : ''}
-              ${c.taxId ? ` &nbsp;|&nbsp; เลขผู้เสียภาษี: ${c.taxId}` : ''}
+              ${c.phone ? `<i class="fa-solid fa-phone text-sky-600 mr-1"></i>${esc(c.phone)}` : 'ไม่ระบุเบอร์โทร'}
+              ${c.address ? ` &nbsp;|&nbsp; ${esc(c.address)}` : ''}
+              ${c.taxId ? ` &nbsp;|&nbsp; เลขผู้เสียภาษี: ${esc(c.taxId)}` : ''}
             </div>
             ${
               (c.vehicles || []).length > 0
@@ -3885,9 +4147,9 @@ function renderContactPickerList() {
                     ${c.vehicles
                       .map(
                         (v, idx) => `
-                        <button type="button" onclick="selectContactForDoc('${c.id}', ${idx})"
+                        <button type="button" onclick="selectContactForDoc(${jsq(c.id)}, ${idx})"
                                 class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-600 hover:text-white text-sky-900 text-xs font-semibold transition flex items-center gap-1">
-                          <i class="fa-solid fa-car text-[10px]"></i> เลือกรถ: ${v}
+                          <i class="fa-solid fa-car text-[10px]"></i> เลือกรถ: ${esc(v)}
                         </button>`
                       )
                       .join('')}
@@ -3896,10 +4158,10 @@ function renderContactPickerList() {
             }
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="selectContactForDoc('${c.id}', 0)" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">
+            <button type="button" onclick="selectContactForDoc(${jsq(c.id)}, 0)" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">
               + ใช้ข้อมูลนี้
             </button>
-            <button type="button" onclick="closeContactPickerModal(); openContactModal('${c.id}');" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs" title="แก้ไขข้อมูลลูกค้า/รุ่นรถ">
+            <button type="button" onclick="closeContactPickerModal(); openContactModal(${jsq(c.id)});" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs" title="แก้ไขข้อมูลลูกค้า/รุ่นรถ">
               <i class="fa-solid fa-pen"></i>
             </button>
           </div>
@@ -3953,9 +4215,9 @@ function renderDocQuickVehicleChips(contact) {
     contact.vehicles
       .map(
         (v) => `
-        <button type="button" onclick="document.getElementById('docProjectVehicle').value='${v.replace(/'/g, "\\'").replace(/"/g, '&quot;')}';"
+        <button type="button" onclick="document.getElementById('docProjectVehicle').value=${jsq(v)};"
                 class="text-[11px] px-2 py-0.5 rounded-md bg-sky-100 hover:bg-sky-600 hover:text-white text-sky-800 font-medium transition">
-          🚗 ${v}
+          🚗 ${esc(v)}
         </button>`
       )
       .join('');
@@ -4041,12 +4303,12 @@ function renderVehiclesHistoryPage(container) {
       <!-- Search Bar -->
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="text-sm font-bold text-slate-800">
-          ประวัติรถทั้งหมด (${keys.length} คัน/งาน)
+          ประวัติรถทั้งหมด (${esc(keys.length)} คัน/งาน)
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-            <input id="vehicleSearchInput" type="text" value="${vehicleSearchQuery.replace(/"/g, '&quot;')}" oninput="vehicleSearchQuery=this.value; renderWithPreservedFocus('vehicleSearchInput');"
+            <input id="vehicleSearchInput" type="text" value="${esc(vehicleSearchQuery)}" oninput="vehicleSearchQuery=this.value; renderWithPreservedFocus('vehicleSearchInput');"
                    placeholder="ค้นหาทะเบียนรถ, รุ่นรถ, ชื่อลูกค้า..."
                    class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs md:text-sm w-64 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
           </div>
@@ -4075,27 +4337,27 @@ function renderVehiclesHistoryPage(container) {
                   </div>
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-bold text-slate-800 text-base">${veh}</span>
+                      <span class="font-bold text-slate-800 text-base">${esc(veh)}</span>
                       ${
                         matchedContact
-                          ? `<span class="badge badge-${getContactCategoryColor(matchedContact.category)}">${matchedContact.category}</span>`
+                          ? `<span class="badge badge-${esc(getContactCategoryColor(matchedContact.category))}">${esc(matchedContact.category)}</span>`
                           : ''
                       }
                     </div>
-                    <div class="text-xs text-slate-500">ลูกค้า: ${primaryDoc?.partyName || '-'} • เอกสารที่เกี่ยวข้อง ${docs.length} ฉบับ</div>
+                    <div class="text-xs text-slate-500">ลูกค้า: ${esc(primaryDoc?.partyName || '-')} • เอกสารที่เกี่ยวข้อง ${esc(docs.length)} ฉบับ</div>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${
                     matchedContact && canAccessPage('QT')
-                      ? `<button onclick="createDocForContactAndVehicle('${matchedContact.id}', ${vehIdx}, 'QT')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">
+                      ? `<button onclick="createDocForContactAndVehicle(${jsq(matchedContact.id)}, ${vehIdx}, 'QT')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">
                            + ออกใบเสนอราคาให้รถคันนี้
                          </button>`
                       : ''
                   }
                   ${
                     matchedContact && canAccessPage('BL')
-                      ? `<button onclick="createDocForContactAndVehicle('${matchedContact.id}', ${vehIdx}, 'BL')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">
+                      ? `<button onclick="createDocForContactAndVehicle(${jsq(matchedContact.id)}, ${vehIdx}, 'BL')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold">
                            + ออกใบวางบิล
                          </button>`
                       : ''
@@ -4108,18 +4370,18 @@ function renderVehiclesHistoryPage(container) {
                     const meta = DOC_META[d.type];
                     const t = calcDocTotals(d);
                     return `
-                      <div onclick="openPreviewModal('${d.id}')" class="p-3 rounded-xl border border-slate-200 hover:border-sky-400 cursor-pointer transition bg-slate-50/50 ${isDocCancelled(d) ? 'opacity-60' : ''}">
+                      <div onclick="openPreviewModal(${jsq(d.id)})" class="p-3 rounded-xl border border-slate-200 hover:border-sky-400 cursor-pointer transition bg-slate-50/50 ${esc(isDocCancelled(d) ? 'opacity-60' : '')}">
                         <div class="flex items-center justify-between gap-2">
-                          <span class="badge badge-blue">${meta.titleTh}</span>
-                          <span class="text-xs text-slate-500">${fmtDateThai(d.date)}</span>
+                          <span class="badge badge-blue">${esc(meta.titleTh)}</span>
+                          <span class="text-xs text-slate-500">${esc(fmtDateThai(d.date))}</span>
                         </div>
-                        <div class="font-bold text-sky-700 text-sm mt-1.5 ${isDocCancelled(d) ? 'line-through' : ''}">${d.docNo}</div>
-                        <div class="text-xs text-slate-600 mt-0.5">${d.partyName}</div>
+                        <div class="font-bold text-sky-700 text-sm mt-1.5 ${esc(isDocCancelled(d) ? 'line-through' : '')}">${esc(d.docNo)}</div>
+                        <div class="text-xs text-slate-600 mt-0.5">${esc(d.partyName)}</div>
                         <div class="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
                           <div>${renderDocStatusControl(d)}</div>
-                          <span class="font-bold text-slate-800 text-sm">฿${fmtMoney(t.grandTotal)}</span>
+                          <span class="font-bold text-slate-800 text-sm">฿${esc(fmtMoney(t.grandTotal))}</span>
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-1.5">ออกโดย: ${d.createdByName || d.createdBy}</div>
+                        <div class="text-[11px] text-slate-500 mt-1.5">ออกโดย: ${esc(d.createdByName || d.createdBy)}</div>
                       </div>
                     `;
                   })
@@ -4153,29 +4415,29 @@ function renderSettingsPage(container) {
           </h3>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อกิจการ (ภาษาไทย)</label>
-            <input id="setCompanyTh" value="${c.nameTh}" ${!bossMode ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <input id="setCompanyTh" value="${esc(c.nameTh)}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">ที่อยู่หัวบิล</label>
-            <input id="setCompanyAddr" value="${c.address}" ${!bossMode ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            <input id="setCompanyAddr" value="${esc(c.address)}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">เลขประจำตัวผู้เสียภาษี</label>
-              <input id="setCompanyTax" value="${c.taxId}" ${!bossMode ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input id="setCompanyTax" value="${esc(c.taxId)}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์</label>
-              <input id="setCompanyPhone" value="${c.phone}" ${!bossMode ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input id="setCompanyPhone" value="${esc(c.phone)}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุมาตรฐาน (ใบเสนอราคา)</label>
-            <textarea id="setQtNote" rows="3" ${!bossMode ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${c.qtNote}</textarea>
+            <textarea id="setQtNote" rows="3" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${esc(c.qtNote)}</textarea>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุมาตรฐาน (ใบวางบิล / ใบเสร็จรับเงิน)</label>
-            <textarea id="setBillNote" rows="3" ${!bossMode ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${c.billNote}</textarea>
+            <textarea id="setBillNote" rows="3" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">${esc(c.billNote)}</textarea>
           </div>
           ${
             bossMode
@@ -4192,7 +4454,7 @@ function renderSettingsPage(container) {
             <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
               <i class="fa-solid fa-user-shield text-sky-600"></i> จัดการผู้ใช้งาน & ตำแหน่งการเข้าถึง
             </h3>
-            <span class="badge badge-blue">${bossMode ? `ทั้งหมด ${db.accounts.length} บัญชี` : getRoleMeta(getCurrentAccount().role).label}</span>
+            <span class="badge badge-blue">${bossMode ? `ทั้งหมด ${esc(db.accounts.length)} บัญชี` : getRoleMeta(getCurrentAccount().role).label}</span>
           </div>
 
           ${
@@ -4230,7 +4492,7 @@ function renderSettingsPage(container) {
                     ${Object.entries(ROLE_DEFINITIONS)
                       .map(
                         ([roleKey, r]) =>
-                          `<option value="${roleKey}" ${roleKey === 'ADMIN' ? 'selected' : ''}>${r.icon} ${r.label}</option>`
+                          `<option value="${esc(roleKey)}" ${esc(roleKey === 'ADMIN' ? 'selected' : '')}>${esc(r.icon)} ${esc(r.label)}</option>`
                       )
                       .join('')}
                   </select>
@@ -4259,63 +4521,63 @@ function renderSettingsPage(container) {
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <span class="font-bold text-sky-900 text-sm">
-                      ${roleMeta.icon} ${acc.name}
+                      ${esc(roleMeta.icon)} ${esc(acc.name)}
                     </span>
-                    <span class="badge ${roleMeta.badgeClass}">${roleMeta.label}</span>
+                    <span class="badge ${esc(roleMeta.badgeClass)}">${esc(roleMeta.label)}</span>
                     ${isSelf ? `<span class="badge badge-green">กำลังใช้งาน</span>` : ''}
                   </div>
                   <div class="flex items-center gap-1.5">
                     ${
                       deviceCount > 0
                         ? `<span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full" title="จำนวนเครื่องที่จดจำชื่อผู้ใช้นี้">
-                             <i class="fa-solid fa-laptop mr-0.5"></i>จำไว้ ${deviceCount} เครื่อง
+                             <i class="fa-solid fa-laptop mr-0.5"></i>จำไว้ ${esc(deviceCount)} เครื่อง
                            </span>`
                         : `<span class="text-[11px] text-slate-400">ยังไม่จำเครื่อง</span>`
                     }
                     ${
                       bossMode && deviceCount > 0
-                        ? `<button type="button" onclick="revokeUserDevices('${acc.id}')" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold" title="ยกเลิกการจำเครื่องทั้งหมดของยูเซอร์นี้">ล้างจำเครื่อง</button>`
+                        ? `<button type="button" onclick="revokeUserDevices(${jsq(acc.id)})" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold" title="ยกเลิกการจำเครื่องทั้งหมดของยูเซอร์นี้">ล้างจำเครื่อง</button>`
                         : ''
                     }
                     ${
                       bossMode && !isSelf
-                        ? `<button type="button" onclick="deleteUserAccount('${acc.id}')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-semibold" title="ลบผู้ใช้งานนี้"><i class="fa-solid fa-trash"></i></button>`
+                        ? `<button type="button" onclick="deleteUserAccount(${jsq(acc.id)})" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-semibold" title="ลบผู้ใช้งานนี้"><i class="fa-solid fa-trash"></i></button>`
                         : ''
                     }
                   </div>
                 </div>
-                <div class="text-[11px] text-slate-500">${roleMeta.description}</div>
+                <div class="text-[11px] text-slate-500">${esc(roleMeta.description)}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600">ชื่อที่แสดง</label>
-                    <input id="accName_${acc.id}" value="${acc.name || ''}" ${!bossMode ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold" />
+                    <input id="accName_${esc(acc.id)}" value="${esc(acc.name || '')}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600">ตำแหน่ง / ระดับการเข้าถึง</label>
-                    <select id="accRole_${acc.id}" ${!bossMode ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold text-sky-900">
+                    <select id="accRole_${esc(acc.id)}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold text-sky-900">
                       ${Object.entries(ROLE_DEFINITIONS)
                         .map(
                           ([roleKey, r]) =>
-                            `<option value="${roleKey}" ${acc.role === roleKey ? 'selected' : ''}>${r.icon} ${r.label}</option>`
+                            `<option value="${esc(roleKey)}" ${esc(acc.role === roleKey ? 'selected' : '')}>${esc(r.icon)} ${esc(r.label)}</option>`
                         )
                         .join('')}
                     </select>
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600">Username (สำหรับล็อกอิน & จดจำเครื่อง)</label>
-                    <input id="accUser_${acc.id}" value="${acc.username || ''}" ${!bossMode ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold text-sky-800" />
+                    <input id="accUser_${esc(acc.id)}" value="${esc(acc.username || '')}" ${esc(!bossMode ? 'disabled' : '')} class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold text-sky-800" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600">อีเมล (ใช้ล็อกอินแทน Username ได้)</label>
-                    <input id="accEmail_${acc.id}" type="email" value="${acc.email || ''}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                    <input id="accEmail_${esc(acc.id)}" type="email" value="${esc(acc.email || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600">ชื่อที่พิมพ์ลงในบิล (ผู้จัดทำ/ผู้ออกเอกสาร)</label>
-                    <input id="accFullName_${acc.id}" value="${acc.fullName || ''}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                    <input id="accFullName_${esc(acc.id)}" value="${esc(acc.fullName || '')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-semibold text-slate-600">รหัสผ่าน (Password)</label>
-                    <input id="accPass_${acc.id}" type="text" value="${acc.password || ''}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-mono" />
+                    <label class="block text-[11px] font-semibold text-slate-600">ตั้งรหัสผ่านใหม่ (เว้นว่าง = ใช้รหัสเดิม)</label>
+                    <input id="accPass_${esc(acc.id)}" type="password" value="" autocomplete="new-password" placeholder="อย่างน้อย ${esc(MIN_PASSWORD_LENGTH)} ตัวอักษร" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-mono" />
                   </div>
                 </div>
               </div>
@@ -4335,7 +4597,7 @@ function renderSettingsPage(container) {
           ? (() => {
               const gcfg = getGoogleSheetConfig();
               const lastSyncedText = db.googleSheet?.lastSyncedAt
-                ? `${fmtDateTimeThai(db.googleSheet.lastSyncedAt).dateStr} ${fmtDateTimeThai(db.googleSheet.lastSyncedAt).timeStr} น.`
+                ? `${esc(fmtDateTimeThai(db.googleSheet.lastSyncedAt).dateStr)} ${esc(fmtDateTimeThai(db.googleSheet.lastSyncedAt).timeStr)} น.`
                 : 'ยังไม่เคยซิงก์';
               return `
       <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm space-y-4">
@@ -4348,21 +4610,21 @@ function renderSettingsPage(container) {
               แยกตารางชัดเจนทุกหมวด (รวมแท็บ <code>15_รูปภาพสินค้า</code>) • <b>แก้ไขข้อมูลตรงใน Google Sheets แล้วซิงค์กลับได้จริง</b> • ซิงก์เร็วแบบ Dirty-Check
             </p>
           </div>
-          <span class="badge ${gcfg.url ? 'badge-green' : 'badge-amber'}">
-            ${gcfg.url ? `✓ ตั้งค่าแล้ว (ล่าสุด: ${lastSyncedText})` : 'ยังไม่เชื่อม Google Sheets'}
+          <span class="badge ${esc(gcfg.url ? 'badge-green' : 'badge-amber')}">
+            ${gcfg.url ? `✓ ตั้งค่าแล้ว (ล่าสุด: ${esc(lastSyncedText)})` : 'ยังไม่เชื่อม Google Sheets'}
           </span>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-end">
           <div class="lg:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
-            <input id="gsheetUrlInput" type="url" value="${(gcfg.url || '').replace(/"/g, '&quot;')}"
+            <input id="gsheetUrlInput" type="url" value="${esc(gcfg.url || '')}"
                    placeholder="https://script.google.com/macros/s/AKfycb.../exec"
                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs md:text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">🔐 รหัสเชื่อมต่อองค์กร (Org Key — ไม่บังคับ)</label>
-            <input id="gsheetOrgKeyInput" type="password" value="${(gcfg.orgKey || '').replace(/"/g, '&quot;')}"
+            <input id="gsheetOrgKeyInput" type="password" value="${esc(gcfg.orgKey || '')}"
                    placeholder="ใส่ให้ตรงกับที่ตั้งใน Sheet (ถ้าเปิดล็อก)"
                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs md:text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
           </div>
@@ -4370,7 +4632,7 @@ function renderSettingsPage(container) {
 
         <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5">
           <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-            <input id="gsheetAutoSyncInput" type="checkbox" ${gcfg.autoSync ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
+            <input id="gsheetAutoSyncInput" type="checkbox" ${esc(gcfg.autoSync ? 'checked' : '')} class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
             <span>ซิงก์ขึ้น Google Sheets อัตโนมัติทุกครั้งที่บันทึก</span>
           </label>
           <button type="button" onclick="copyOrgInviteLink()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
@@ -4501,6 +4763,10 @@ function addNewUserAccount() {
     showToast('กรุณากรอก ชื่อที่แสดง, Username และ รหัสผ่าน ให้ครบถ้วน', 'warning');
     return;
   }
+  if (password.length < MIN_PASSWORD_LENGTH || password === '***') {
+    showToast(`รหัสผ่านต้องยาวอย่างน้อย ${MIN_PASSWORD_LENGTH} ตัวอักษร`, 'warning');
+    return;
+  }
 
   const duplicate = db.accounts.some(
     (a) => (a.username || '').toLowerCase() === username.toLowerCase()
@@ -4594,6 +4860,15 @@ function saveAccountsSettings() {
         return;
       }
       seenUsernames.add(nextUser);
+    }
+  }
+
+  for (const acc of targetList) {
+    const pEl = document.getElementById(`accPass_${acc.id}`);
+    const nextPass = pEl ? pEl.value.trim() : '';
+    if (nextPass && (nextPass.length < MIN_PASSWORD_LENGTH || nextPass === '***')) {
+      showToast(`รหัสผ่านใหม่ของ "${acc.name}" ต้องยาวอย่างน้อย ${MIN_PASSWORD_LENGTH} ตัวอักษร`, 'warning');
+      return;
     }
   }
 
@@ -4778,7 +5053,7 @@ function openDocModal(docType, docId = null) {
   const contactNames = [...new Set((db.contacts || []).map((c) => c.name).filter(Boolean))];
   const cdl = document.getElementById('contactNameSuggestions');
   if (cdl) {
-    cdl.innerHTML = contactNames.map((n) => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
+    cdl.innerHTML = contactNames.map((n) => `<option value="${esc(n)}"></option>`).join('');
   }
 
   // Populate vehicle suggestions datalist (รวมทั้งจากทะเบียนประวัติและเอกสารเดิม)
@@ -4787,7 +5062,7 @@ function openDocModal(docType, docId = null) {
   const vehicles = [...new Set([...contactVehicles, ...docVehicles].filter(Boolean))];
   const dl = document.getElementById('vehicleSuggestions');
   if (dl) {
-    dl.innerHTML = vehicles.map((v) => `<option value="${v.replace(/"/g, '&quot;')}"></option>`).join('');
+    dl.innerHTML = vehicles.map((v) => `<option value="${esc(v)}"></option>`).join('');
   }
 
   // Reset quick vehicle chips & selected contact badge
@@ -4831,7 +5106,7 @@ function openDocModal(docType, docId = null) {
       const hasExisting = statusPresets.some((o) => o.value === existingStatus);
       const opts = hasExisting ? statusPresets : [{ value: existingStatus }, ...statusPresets];
       statusSelectEl.innerHTML = opts
-        .map((o) => `<option value="${o.value}" ${o.value === existingStatus ? 'selected' : ''}>${o.value}</option>`)
+        .map((o) => `<option value="${esc(o.value)}" ${esc(o.value === existingStatus ? 'selected' : '')}>${esc(o.value)}</option>`)
         .join('');
     }
 
@@ -4869,7 +5144,7 @@ function openDocModal(docType, docId = null) {
     const defaultStatus = getDefaultDocStatus(docType);
     if (statusSelectEl) {
       statusSelectEl.innerHTML = statusPresets
-        .map((o) => `<option value="${o.value}" ${o.value === defaultStatus ? 'selected' : ''}>${o.value}</option>`)
+        .map((o) => `<option value="${esc(o.value)}" ${esc(o.value === defaultStatus ? 'selected' : '')}>${esc(o.value)}</option>`)
         .join('');
     }
     document.getElementById('docModalTitle').textContent = `สร้าง${meta.titleTh}ใหม่`;
@@ -4990,31 +5265,31 @@ function renderDocModalItems() {
 
       return `
         <tr>
-          <td class="py-2 px-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+          <td class="py-2 px-2 text-center font-semibold text-slate-500">${esc(idx + 1)}</td>
           <td class="py-2 px-2">
-            <input type="text" value="${(it.code || '').replace(/"/g, '&quot;')}" placeholder="รหัส/หมวด"
+            <input type="text" value="${esc(it.code || '')}" placeholder="รหัส/หมวด"
                    oninput="modalItems[${idx}].code=this.value"
-                   class="w-full px-2 py-1.5 rounded-lg border text-xs font-medium ${badgeColor}" />
+                   class="w-full px-2 py-1.5 rounded-lg border text-xs font-medium ${esc(badgeColor)}" />
           </td>
           <td class="py-2 px-2">
-            <input type="text" value="${(it.name || '').replace(/"/g, '&quot;')}" placeholder="ระบุชื่ออะไหล่ / บริการ / รายละเอียดงาน..."
+            <input type="text" value="${esc(it.name || '')}" placeholder="ระบุชื่ออะไหล่ / บริการ / รายละเอียดงาน..."
                    oninput="modalItems[${idx}].name=this.value"
                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs md:text-sm" />
           </td>
           <td class="py-2 px-2">
-            <input type="number" step="any" value="${it.qty}"
+            <input type="number" step="any" value="${esc(it.qty)}"
                    oninput="modalItems[${idx}].qty= parseFloat(this.value||0); recalcDocModalTotals();"
                    class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right text-xs md:text-sm" />
           </td>
           <td class="py-2 px-2">
-            <input type="text" value="${(it.unit || 'Pcs.').replace(/"/g, '&quot;')}"
+            <input type="text" value="${esc(it.unit || 'Pcs.')}"
                    oninput="modalItems[${idx}].unit=this.value"
                    class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-center text-xs" />
           </td>
           ${
             showCostCol
               ? `<td class="py-2 px-2 bg-sky-50/50">
-                   <input type="number" step="0.01" value="${it.cost || 0}"
+                   <input type="number" step="0.01" value="${esc(it.cost || 0)}"
                           oninput="modalItems[${idx}].cost=parseFloat(this.value||0); recalcDocModalTotals();"
                           title="ราคาทุนต่อหน่วย (สำหรับคิดกำไรหลังบ้าน)"
                           class="w-full px-2 py-1.5 rounded-lg border border-sky-200 bg-white text-right text-xs text-slate-700" />
@@ -5022,14 +5297,14 @@ function renderDocModalItems() {
               : ''
           }
           <td class="py-2 px-2">
-            <input type="number" step="0.01" value="${it.price || 0}"
+            <input type="number" step="0.01" value="${esc(it.price || 0)}"
                    oninput="modalItems[${idx}].price=parseFloat(this.value||0); ${
-                     !meta.isRevenueSide ? `modalItems[${idx}].cost=parseFloat(this.value||0);` : ''
+                     !meta.isRevenueSide ? `modalItems[${esc(idx)}].cost=parseFloat(this.value||0);` : ''
                    } recalcDocModalTotals();"
                    class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right text-xs md:text-sm font-semibold text-sky-700" />
           </td>
-          <td class="py-2 px-2.5 text-right font-bold text-slate-800 whitespace-nowrap" id="lineTotal_${idx}">
-            ${fmtMoney(lineTotal)}
+          <td class="py-2 px-2.5 text-right font-bold text-slate-800 whitespace-nowrap" id="lineTotal_${esc(idx)}">
+            ${esc(fmtMoney(lineTotal))}
           </td>
           <td class="py-2 px-2 text-center">
             <button type="button" onclick="removeDocItemRow(${idx})" class="text-rose-500 hover:text-rose-700">
@@ -5092,26 +5367,26 @@ function renderStockPickerList() {
     .map(
       (p) => `
       <tr class="hover:bg-sky-50">
-        <td class="py-2 px-3 font-bold text-slate-800">${p.code}</td>
+        <td class="py-2 px-3 font-bold text-slate-800">${esc(p.code)}</td>
         <td class="py-2 px-3">
           <div class="flex items-center gap-2.5">
             ${
               p.image
-                ? `<img src="${p.image}" alt="" onclick="event.stopPropagation(); openImageLightbox('${p.id}')" title="คลิกเพื่อขยายรูป" class="w-9 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer shrink-0 hover:ring-2 hover:ring-sky-400" />`
+                ? `<img src="${esc(p.image)}" alt="" onclick="event.stopPropagation(); openImageLightbox(${jsq(p.id)})" title="คลิกเพื่อขยายรูป" class="w-9 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer shrink-0 hover:ring-2 hover:ring-sky-400" />`
                 : `<div class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-300 shrink-0"><i class="fa-solid fa-cube text-xs"></i></div>`
             }
             <div>
-              <div class="font-medium text-slate-800">${p.name}</div>
-              <div class="text-[11px] text-slate-400">${showCost ? `ทุน: ${fmtMoney(p.cost)} | ` : ''}ขาย: ${fmtMoney(p.price)}</div>
+              <div class="font-medium text-slate-800">${esc(p.name)}</div>
+              <div class="text-[11px] text-slate-400">${showCost ? `ทุน: ${esc(fmtMoney(p.cost))} | ` : ''}ขาย: ${esc(fmtMoney(p.price))}</div>
             </div>
           </div>
         </td>
-        <td class="py-2 px-3 text-right font-semibold ${p.type === 'SERVICE' ? 'text-slate-400' : 'text-slate-700'}">
-          ${p.type === 'SERVICE' ? 'บริการ' : `${p.qty} ${p.unit}`}
+        <td class="py-2 px-3 text-right font-semibold ${esc(p.type === 'SERVICE' ? 'text-slate-400' : 'text-slate-700')}">
+          ${p.type === 'SERVICE' ? 'บริการ' : `${esc(p.qty)} ${esc(p.unit)}`}
         </td>
-        <td class="py-2 px-3 text-right font-bold text-sky-700">${fmtMoney(isPurchaseDoc ? p.cost : p.price)}</td>
+        <td class="py-2 px-3 text-right font-bold text-sky-700">${esc(fmtMoney(isPurchaseDoc ? p.cost : p.price))}</td>
         <td class="py-2 px-3 text-center">
-          <button type="button" onclick="pickProductIntoDoc('${p.id}')" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">
+          <button type="button" onclick="pickProductIntoDoc(${jsq(p.id)})" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">
             + เลือก
           </button>
         </td>
@@ -5325,59 +5600,59 @@ function buildA4DocumentHTML(doc) {
         <!-- Left: LP CAR SERVICE Official Logo & Company Info -->
         <div class="w-[52%]">
           <div class="mb-2.5">
-            <img src="${logoSrc}" alt="LP CAR SERVICE" class="h-16 w-auto object-contain" />
+            <img src="${esc(logoSrc)}" alt="LP CAR SERVICE" class="h-16 w-auto object-contain" />
           </div>
           <div class="text-[12.5px] leading-relaxed text-slate-800 mt-1">
-            <div class="font-bold text-slate-900">${c.nameTh}</div>
-            <div>${c.address}</div>
-            <div>เลขประจำตัวผู้เสียภาษี ${c.taxId}</div>
-            <div>เบอร์มือถือ ${c.phone}</div>
+            <div class="font-bold text-slate-900">${esc(c.nameTh)}</div>
+            <div>${esc(c.address)}</div>
+            <div>เลขประจำตัวผู้เสียภาษี ${esc(c.taxId)}</div>
+            <div>เบอร์มือถือ ${esc(c.phone)}</div>
           </div>
 
           <div class="mt-4 text-[12.5px] leading-relaxed">
-            <div class="font-bold text-sky-600">${meta.partyLabel}</div>
-            <div class="font-semibold text-slate-900">${doc.partyName || '-'}</div>
-            ${doc.partyAddress ? `<div class="text-slate-700">${doc.partyAddress}</div>` : ''}
+            <div class="font-bold text-sky-600">${esc(meta.partyLabel)}</div>
+            <div class="font-semibold text-slate-900">${esc(doc.partyName || '-')}</div>
+            ${doc.partyAddress ? `<div class="text-slate-700">${esc(doc.partyAddress)}</div>` : ''}
           </div>
         </div>
 
         <!-- Right: Document Title & Metadata Table -->
         <div class="w-[46%]">
           <div class="text-center pb-2.5 border-b border-slate-300">
-            <div class="text-2xl font-bold text-sky-600">${meta.titleTh}</div>
-            <div class="text-xs text-sky-700 font-medium">ต้นฉบับ / ${meta.titleEn}</div>
+            <div class="text-2xl font-bold text-sky-600">${esc(meta.titleTh)}</div>
+            <div class="text-xs text-sky-700 font-medium">ต้นฉบับ / ${esc(meta.titleEn)}</div>
           </div>
 
           <div class="py-2.5 border-b border-slate-300 text-[12.5px] space-y-1">
             <div class="grid grid-cols-3">
               <span class="text-sky-600 font-medium">เลขที่</span>
-              <span class="col-span-2 font-semibold text-slate-900">${doc.docNo}</span>
+              <span class="col-span-2 font-semibold text-slate-900">${esc(doc.docNo)}</span>
             </div>
             <div class="grid grid-cols-3">
               <span class="text-sky-600 font-medium">วันที่</span>
-              <span class="col-span-2 text-slate-800">${fmtDateThai(doc.date)}</span>
+              <span class="col-span-2 text-slate-800">${esc(fmtDateThai(doc.date))}</span>
             </div>
             ${
               doc.creditDays > 0
                 ? `<div class="grid grid-cols-3">
                      <span class="text-sky-600 font-medium">เครดิต</span>
-                     <span class="col-span-2 text-slate-800">${doc.creditDays} วัน</span>
+                     <span class="col-span-2 text-slate-800">${esc(doc.creditDays)} วัน</span>
                    </div>`
                 : ''
             }
             <div class="grid grid-cols-3">
               <span class="text-sky-600 font-medium">ครบกำหนด</span>
-              <span class="col-span-2 text-slate-800">${fmtDateThai(doc.dueDate || doc.date)}</span>
+              <span class="col-span-2 text-slate-800">${esc(fmtDateThai(doc.dueDate || doc.date))}</span>
             </div>
             <div class="grid grid-cols-3">
-              <span class="text-sky-600 font-medium">${meta.isRevenueSide ? 'ผู้ขาย/ผู้ออก' : 'ผู้จัดทำ'}</span>
-              <span class="col-span-2 text-slate-800">${doc.createdByName || doc.createdBy}</span>
+              <span class="text-sky-600 font-medium">${esc(meta.isRevenueSide ? 'ผู้ขาย/ผู้ออก' : 'ผู้จัดทำ')}</span>
+              <span class="col-span-2 text-slate-800">${esc(doc.createdByName || doc.createdBy)}</span>
             </div>
             ${
               doc.reference
                 ? `<div class="grid grid-cols-3">
                      <span class="text-sky-600 font-medium">อ้างอิง</span>
-                     <span class="col-span-2 text-slate-800">${doc.reference}</span>
+                     <span class="col-span-2 text-slate-800">${esc(doc.reference)}</span>
                    </div>`
                 : ''
             }
@@ -5386,13 +5661,13 @@ function buildA4DocumentHTML(doc) {
           <div class="py-2 text-[12.5px] space-y-1">
             <div class="grid grid-cols-3">
               <span class="text-sky-600 font-medium">ชื่องาน</span>
-              <span class="col-span-2 font-medium text-slate-900">${doc.projectVehicle || '-'}</span>
+              <span class="col-span-2 font-medium text-slate-900">${esc(doc.projectVehicle || '-')}</span>
             </div>
             ${
               doc.partyPhone
                 ? `<div class="grid grid-cols-3">
                      <span class="text-sky-600 font-medium">ผู้ติดต่อ</span>
-                     <span class="col-span-2 text-slate-800">${doc.partyPhone}</span>
+                     <span class="col-span-2 text-slate-800">${esc(doc.partyPhone)}</span>
                    </div>`
                 : ''
             }
@@ -5418,15 +5693,15 @@ function buildA4DocumentHTML(doc) {
               const lineTotal = (Number(it.qty) || 0) * (Number(it.price) || 0);
               return `
                 <tr>
-                  <td class="text-center">${i + 1}</td>
+                  <td class="text-center">${esc(i + 1)}</td>
                   <td>
-                    <div class="font-medium text-slate-900">${it.name}</div>
-                    ${it.code && !it.code.startsWith('ซื้อสด') && !it.code.startsWith('งานนอก') && !it.code.startsWith('ค่าแรง') ? `<div class="text-xs text-slate-600">(${it.code})</div>` : ''}
+                    <div class="font-medium text-slate-900">${esc(it.name)}</div>
+                    ${it.code && !it.code.startsWith('ซื้อสด') && !it.code.startsWith('งานนอก') && !it.code.startsWith('ค่าแรง') ? `<div class="text-xs text-slate-600">(${esc(it.code)})</div>` : ''}
                   </td>
-                  <td class="text-right">${Number(it.qty)}</td>
-                  <td class="text-left">${it.unit || ''}</td>
-                  <td class="text-right">${fmtMoney(it.price)}</td>
-                  <td class="text-right font-medium">${fmtMoney(lineTotal)}</td>
+                  <td class="text-right">${esc(Number(it.qty))}</td>
+                  <td class="text-left">${esc(it.unit || '')}</td>
+                  <td class="text-right">${esc(fmtMoney(it.price))}</td>
+                  <td class="text-right font-medium">${esc(fmtMoney(lineTotal))}</td>
                 </tr>
               `;
             })
@@ -5437,12 +5712,12 @@ function buildA4DocumentHTML(doc) {
       <!-- Totals & Thai Baht Text -->
       <div class="grid grid-cols-12 gap-4 mt-5 items-start">
         <div class="col-span-7 text-[12.5px]">
-          <div class="mt-2 font-medium text-slate-800">${thaiBahtText(t.grandTotal)}</div>
+          <div class="mt-2 font-medium text-slate-800">${esc(thaiBahtText(t.grandTotal))}</div>
           ${
             doc.notes
               ? `<div class="mt-5">
                    <div class="text-sky-600 font-semibold mb-1">หมายเหตุ</div>
-                   <div class="whitespace-pre-line text-slate-700 leading-relaxed text-[12px]">${doc.notes}</div>
+                   <div class="whitespace-pre-line text-slate-700 leading-relaxed text-[12px]">${esc(doc.notes)}</div>
                  </div>`
               : ''
           }
@@ -5450,23 +5725,23 @@ function buildA4DocumentHTML(doc) {
         <div class="col-span-5 text-[13px] space-y-2">
           <div class="flex justify-between">
             <span class="text-sky-600 font-medium">รวมเป็นเงิน</span>
-            <span class="font-semibold text-slate-900">${fmtMoney(t.subtotal)} บาท</span>
+            <span class="font-semibold text-slate-900">${esc(fmtMoney(t.subtotal))} บาท</span>
           </div>
           ${
             t.discount > 0
               ? `<div class="flex justify-between">
                    <span class="text-sky-600 font-medium">ส่วนลด</span>
-                   <span class="font-semibold text-slate-900">${fmtMoney(t.discount)} บาท</span>
+                   <span class="font-semibold text-slate-900">${esc(fmtMoney(t.discount))} บาท</span>
                  </div>
                  <div class="flex justify-between">
                    <span class="text-sky-600 font-medium">จำนวนเงินหลังหักส่วนลด</span>
-                   <span class="font-semibold text-slate-900">${fmtMoney(t.grandTotal)} บาท</span>
+                   <span class="font-semibold text-slate-900">${esc(fmtMoney(t.grandTotal))} บาท</span>
                  </div>`
               : ''
           }
           <div class="flex justify-between pt-2 border-t border-slate-300">
             <span class="text-sky-700 font-bold">จำนวนเงินรวมทั้งสิ้น</span>
-            <span class="font-bold text-slate-900 text-base">${fmtMoney(t.grandTotal)} บาท</span>
+            <span class="font-bold text-slate-900 text-base">${esc(fmtMoney(t.grandTotal))} บาท</span>
           </div>
         </div>
       </div>
@@ -5475,31 +5750,31 @@ function buildA4DocumentHTML(doc) {
     <!-- Bottom Signature Block (Matches LP CAR SERVICE Layout) -->
     <div class="pt-10 mt-8">
       <div class="flex justify-between text-xs text-slate-800 mb-6">
-        <div>ในนาม ${doc.partyName || 'ลูกค้า'}</div>
-        <div>ในนาม ${c.nameTh}</div>
+        <div>ในนาม ${esc(doc.partyName || 'ลูกค้า')}</div>
+        <div>ในนาม ${esc(c.nameTh)}</div>
       </div>
 
       <div class="grid grid-cols-12 items-end gap-4 text-center text-xs">
         <div class="col-span-3">
           <div class="border-b border-slate-300 h-10"></div>
-          <div class="mt-1.5 text-slate-700">${meta.signerLeftLabel}</div>
+          <div class="mt-1.5 text-slate-700">${esc(meta.signerLeftLabel)}</div>
         </div>
         <div class="col-span-2">
           <div class="border-b border-slate-300 h-10"></div>
           <div class="mt-1.5 text-slate-700">วันที่</div>
         </div>
         <div class="col-span-2 flex flex-col items-center justify-center pb-1">
-          <img src="${logoSrc}" alt="LP CAR SERVICE" class="h-8 w-auto object-contain" />
+          <img src="${esc(logoSrc)}" alt="LP CAR SERVICE" class="h-8 w-auto object-contain" />
         </div>
         <div class="col-span-3">
           <div class="border-b border-slate-300 h-10 flex items-center justify-center font-serif italic text-xl text-slate-800">
-            ${c.signatureText || signerName}
+            ${esc(c.signatureText || signerName)}
           </div>
-          <div class="mt-1.5 text-slate-700">${meta.signerRightLabel}</div>
+          <div class="mt-1.5 text-slate-700">${esc(meta.signerRightLabel)}</div>
         </div>
         <div class="col-span-2">
           <div class="border-b border-slate-300 h-10 flex items-end justify-center pb-1 text-slate-800">
-            ${fmtDateThai(doc.date)}
+            ${esc(fmtDateThai(doc.date))}
           </div>
           <div class="mt-1.5 text-slate-700">วันที่</div>
         </div>
@@ -5526,24 +5801,24 @@ function openPreviewModal(docId) {
   const convEl = document.getElementById('previewConvertButtons');
   if (doc.type === 'QT') {
     convEl.innerHTML = `
-      ${canAccessPage('BL') ? `<button onclick="convertDocument('${doc.id}', 'BL')" class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold">➔ สร้างใบวางบิล (BL)</button>` : ''}
-      ${canAccessPage('RE') ? `<button onclick="convertDocument('${doc.id}', 'RE')" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">➔ สร้างใบเสร็จรับเงิน (RE)</button>` : ''}
+      ${canAccessPage('BL') ? `<button onclick="convertDocument(${jsq(doc.id)}, 'BL')" class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold">➔ สร้างใบวางบิล (BL)</button>` : ''}
+      ${canAccessPage('RE') ? `<button onclick="convertDocument(${jsq(doc.id)}, 'RE')" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">➔ สร้างใบเสร็จรับเงิน (RE)</button>` : ''}
     `;
   } else if (doc.type === 'BL' && canAccessPage('RE')) {
     convEl.innerHTML = `
-      <button onclick="convertDocument('${doc.id}', 'RE')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+      <button onclick="convertDocument(${jsq(doc.id)}, 'RE')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
         ➔ รับชำระเงินออกใบเสร็จ (RE)
       </button>
     `;
   } else if (doc.type === 'PO' && canAccessPage('RI')) {
     convEl.innerHTML = `
-      <button onclick="convertDocument('${doc.id}', 'RI')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+      <button onclick="convertDocument(${jsq(doc.id)}, 'RI')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
         ➔ รับสินค้าเข้าสต็อก (RI)
       </button>
     `;
   } else if (doc.type === 'RI' && !doc.stockApplied && !isDocCancelled(doc)) {
     convEl.innerHTML = `
-      <button onclick="confirmReceiveStockFromRI('${doc.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+      <button onclick="confirmReceiveStockFromRI(${jsq(doc.id)})" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
         📦 กดรับเข้าสต็อกแล้ว
       </button>
     `;
